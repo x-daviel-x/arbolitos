@@ -162,7 +162,7 @@ $('login').onsubmit = async e => {
   const p = $('quien').value;
   if (demo) return entrar(p);
   try { await firebase.auth().signInWithEmailAndPassword(cfg.correos[p], $('clave').value); $('clave').value = '' }
-  catch { avisar('No se pudo entrar. Revisa tu clave y tu conexión.') }
+  catch (err) { avisar('No se pudo entrar: ' + err.code) }
 };
 $('nuevo').onsubmit = async e => {
   e.preventDefault();
