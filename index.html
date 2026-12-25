@@ -4,100 +4,116 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Nuestros arbolitos</title>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<title>Arbolitos</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,600&display=swap" rel="stylesheet">
 <style>
-:root{--fondo:#fff3f6;--tinta:#4a2c40;--papel:#fff;--acento:#d6457a;--suave:#ffe0ea;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--fondo:#21182a;--tinta:#fbeaf2;--papel:#30243c;--suave:#4a3356;color-scheme:dark}}
+:root{--fondo:#fbf7f5;--tinta:#4b3a3d;--tenue:#94797e;--papel:#fffdfc;--acento:#a96b73;--linea:#eeddda;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;font:16px Fredoka,system-ui,sans-serif;color:var(--tinta);background:linear-gradient(var(--suave),var(--fondo) 60%);text-align:center}
-main{max-width:460px;margin:auto;padding:env(safe-area-inset-top) 14px calc(96px + env(safe-area-inset-bottom))}
-button,input,select,textarea{font:inherit;color:var(--tinta);background:var(--papel);border:2px solid var(--suave);border-radius:18px;padding:10px 15px}
-button{cursor:pointer;transition:transform .1s}button:active{transform:scale(.94)}
-.principal,nav [aria-pressed=true],fieldset [aria-pressed=true]{background:var(--acento);border-color:var(--acento);color:#fff}
+body{margin:0;min-height:100dvh;font:15px/1.45 system-ui,sans-serif;color:var(--tinta);background:linear-gradient(#f5e6e4,var(--fondo) 45%);text-align:center}
+main{max-width:460px;margin:auto;padding:env(safe-area-inset-top) 18px calc(96px + env(safe-area-inset-bottom))}
+h1,h3{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;margin:8px 0}h1{font-size:2rem}h3{font-size:1.5rem}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--tinta);background:var(--papel);border:1px solid var(--linea);border-radius:999px;padding:11px 18px}
+textarea{border-radius:18px;resize:none}
+:focus-visible{outline:2px solid var(--acento);outline-offset:1px}
+button{cursor:pointer;transition:.2s}button:active{transform:scale(.97)}
+.principal,fieldset [aria-pressed=true]{background:var(--acento);border-color:var(--acento);color:#fff}
 [hidden]{display:none!important}
-header{display:flex;justify-content:space-between;align-items:center}h1{font-size:1.4rem}h2{margin:0;font-size:1.2rem}
-nav{display:flex;gap:8px;overflow-x:auto;margin:8px 0}nav button{flex:none}#tabs button{flex:1}
-.tarjeta{background:var(--papel);border-radius:28px;padding:14px;box-shadow:0 8px 24px #b8386225}
-form.tarjeta{display:grid;gap:10px;margin-top:30px}
+header{display:flex;justify-content:space-between;align-items:center;padding:6px 0}#menu{border:0;background:none;font-size:26px;padding:2px 8px}
+nav{display:flex;gap:4px;overflow-x:auto;margin:10px 0}nav button{flex:none;border:0;background:none;color:var(--tenue)}
+#tabs{background:var(--papel);border:1px solid var(--linea);border-radius:999px;padding:4px}#tabs button{flex:1}#tabs [aria-pressed=true]{background:var(--acento);color:#fff}
+#album button{border-radius:0;padding:5px 12px;border-bottom:2px solid transparent}#album [aria-pressed=true]{color:var(--tinta);border-bottom-color:var(--acento)}
+#album button:first-child{margin-left:auto}#album button:last-child{margin-right:auto}
+.tarjeta{background:var(--papel);border:1px solid var(--linea);border-radius:24px;padding:18px;box-shadow:0 14px 40px #8c5a601a}
+form.tarjeta{display:grid;gap:12px;margin-top:40px}
+#cuenta{color:var(--tenue);letter-spacing:.04em}
 svg{display:block;width:100%}
-#barra{position:fixed;inset:auto 0 0;display:flex;gap:10px;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#0000,var(--fondo) 35%)}
-#barra button{flex:1;max-width:220px}
-dialog{border:0;background:var(--papel);color:var(--tinta);width:min(92%,420px);border-radius:28px;padding:18px;text-align:center}
-dialog::backdrop{background:#2a102080}
-dialog.hoja{margin:auto auto 0;width:100%;max-width:460px;max-height:90dvh;border-radius:28px 28px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
-dialog[open]{animation:sube .3s ease-out}@keyframes sube{from{transform:translateY(40px);opacity:0}}
-fieldset{border:0;padding:0;margin:10px 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}legend{width:100%;margin-bottom:6px}
-.color{width:40px;height:40px;padding:0;border-radius:50%}.color[aria-pressed=true]{outline:3px solid var(--tinta)}
-.par{display:flex;gap:8px;justify-content:center;margin-top:8px}
-#opciones>button{display:block;width:100%;margin:8px 0}
-#vistaD svg{height:28dvh}#vistaR svg{height:90px}
-.vista{position:sticky;top:-18px;background:var(--papel);z-index:1}
+#barra{position:fixed;inset:auto 0 0;display:flex;gap:10px;justify-content:center;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#fbf7f500,var(--fondo) 40%)}#barra button{flex:1;max-width:210px}
+dialog{border:0;background:var(--papel);color:var(--tinta);width:min(92%,420px);border-radius:24px;padding:22px;text-align:center}
+dialog::backdrop{background:#3b252866}
+dialog.hoja{margin:auto auto 0;width:100%;max-width:460px;max-height:90dvh;border-radius:24px 24px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+dialog[open]{animation:sube .3s ease-out}@keyframes sube{from{transform:translateY(30px);opacity:0}}
+fieldset{border:0;padding:0;margin:14px 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+legend{width:100%;margin-bottom:8px;color:var(--tenue);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.color{width:36px;height:36px;padding:0}.color[aria-pressed=true]{outline:2px solid var(--tinta);outline-offset:3px}
+.par{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#opciones>button,#opciones form button{display:block;width:100%;margin:8px 0}
+#vistaD svg{height:28dvh}#vistaR svg{height:90px}.vista{position:sticky;top:-22px;background:var(--papel);z-index:1}
 #asunto,textarea{width:100%;margin-bottom:8px}
-#items{list-style:none;padding:0;text-align:left;white-space:pre-wrap}#items li{padding:10px;border-bottom:2px solid var(--suave)}
-#cartaTexto{font-size:1.2rem;white-space:pre-wrap;overflow-wrap:anywhere}
+#items{list-style:none;padding:0;text-align:left;white-space:pre-wrap}#items li{padding:12px 4px;border-bottom:1px solid var(--linea)}
+#cartaAsunto{color:var(--acento)}#cartaTexto{font:500 1.45rem/1.35 'Cormorant Garamond',Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}#cartaPie{color:var(--tenue)}
 [data-i]{cursor:pointer}.cerrado{opacity:.55}
-.luz{animation:titila 1.6s infinite}@keyframes titila{50%{opacity:.35}}
-.nuevo{animation:latir 1.3s infinite}@keyframes latir{50%{transform:scale(1.25)}}
-#aviso{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;margin:0;padding:8px 16px;border-radius:20px;background:var(--tinta);color:var(--fondo);z-index:5}#aviso:empty{display:none}
-#lluvia i{position:fixed;top:-24px;z-index:-1;font-style:normal;opacity:.55;pointer-events:none;animation:cae 12s linear infinite}@keyframes cae{to{transform:translateY(105vh) rotate(180deg)}}
+.luz{animation:titila 2s infinite}@keyframes titila{50%{opacity:.4}}
+.nuevo{animation:latir 1.8s infinite}@keyframes latir{50%{transform:scale(1.18)}}
+#aviso{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;margin:0;padding:9px 18px;border-radius:999px;background:var(--tinta);color:#fff;z-index:5}#aviso:empty{display:none}
+#lluvia i{position:fixed;top:-12px;z-index:-1;width:7px;height:7px;border-radius:50% 0;background:var(--acento);opacity:.25;pointer-events:none;animation:cae 16s linear infinite}@keyframes cae{to{transform:translate(30px,105vh) rotate(300deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<div id="lluvia" aria-hidden="true"></div>
+<div id="lluvia" aria-hidden="true"><i style="left:4%;animation-delay:-0s"></i><i style="left:17%;animation-delay:-5s"></i><i style="left:30%;animation-delay:-10s"></i><i style="left:43%;animation-delay:-15s"></i><i style="left:56%;animation-delay:-4s"></i><i style="left:69%;animation-delay:-9s"></i><i style="left:82%;animation-delay:-14s"></i><i style="left:95%;animation-delay:-3s"></i></div>
 <main>
-<header><h1>🎀 Nuestros arbolitos</h1><button id="menu" aria-label="Menú" hidden>☰</button></header>
+<header><h1>Arbolitos</h1><button id="menu" aria-label="Menú" hidden>⋯</button></header>
 <p id="aviso" role="status"></p>
-<form id="login" class="tarjeta" hidden><select id="quien" aria-label="Quién eres"></select><input id="clave" type="password" placeholder="Tu clave" required autocomplete="current-password"><button class="principal">Entrar 💗</button></form>
+<form id="login" class="tarjeta" hidden><select id="quien" aria-label="Quién eres"></select><input id="clave" type="password" placeholder="Tu clave" required autocomplete="current-password"><button class="principal">Entrar</button></form>
 <div id="app" hidden><nav id="tabs"></nav><nav id="album" aria-label="Álbum"></nav>
-<section class="tarjeta"><h2 id="titulo"></h2><small id="cuenta"></small><div id="escena"></div><small id="pista"></small></section>
-<div id="barra"><button id="azar">🎲 Un recuerdo</button><button id="accion" class="principal"></button></div></div>
+<section class="tarjeta"><div id="escena"></div><small id="cuenta"></small></section>
+<div id="barra"><button id="azar">Un recuerdo</button><button id="accion" class="principal"></button></div></div>
 </main>
 <input id="archivo" type="file" accept=".json" hidden>
-<dialog id="opciones" class="hoja"><button id="ver">📜 Ver en lista</button><button id="exportar">💾 Descargar respaldo</button><button id="importar">📥 Importar respaldo</button><button id="salir">👋 Salir</button><form method="dialog"><button>Cerrar</button></form></dialog>
+<dialog id="opciones" class="hoja"><button id="ver">Ver como lista</button><button id="exportar">Descargar respaldo</button><button id="importar">Importar respaldo</button><button id="salir">Cerrar sesión</button><form method="dialog"><button>Cerrar</button></form></dialog>
 <dialog id="lista" class="hoja"><ul id="items"></ul><form method="dialog"><button>Cerrar</button></form></dialog>
-<dialog id="diseno" class="hoja"><h3>Hazlo tuyo</h3><div id="vistaD" class="vista"></div><div id="opD"></div><div class="par"><button id="noD">Cancelar</button><button id="okD" class="principal">Guardar</button></div></dialog>
+<dialog id="diseno" class="hoja"><h3>Personalizar</h3><div id="vistaD" class="vista"></div><div id="opD"></div><div class="par"><button id="noD">Cancelar</button><button id="okD" class="principal">Guardar</button></div></dialog>
 <dialog id="escribir" class="hoja"><form id="nuevo"><h3 id="destino"></h3><div id="vistaR" class="vista"></div><div id="opR"></div>
 <input id="asunto" maxlength="80" placeholder="Asunto" required><textarea id="texto" rows="3" maxlength="500" placeholder="Escribe tu mensajito" required></textarea>
-<div class="par"><button type="button" id="cancelar">Cancelar</button><button class="principal" id="enviar">Enviar 💌</button></div></form></dialog>
+<div class="par"><button type="button" id="cancelar">Cancelar</button><button class="principal" id="enviar">Enviar</button></div></form></dialog>
 <dialog id="carta"><h3 id="cartaAsunto"></h3><p id="cartaTexto"></p><small id="cartaPie"></small><div class="par"><button id="editar">Editar</button><button id="borrar">Borrar</button><button id="cerrar">Cerrar</button></div></dialog>
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PAL = {rosa:'#f58fb0', rojo:'#d9485f', lila:'#b49ce0', menta:'#7cc6a4', cielo:'#8ec9ee', dorado:'#f0c45c', nieve:'#dce9f5', bosque:'#2f7d62', chocolate:'#8a5a3c'};
-const CHOC = {leche:'#a8704a', amargo:'#5b3627', blanco:'#f3e3c3', fresa:'#e9a0ac'};
+const PAL = {rosa:'#dca4ab', rojo:'#ab545f', lila:'#b5a6c2', menta:'#a3bcaa', cielo:'#abc0d1', dorado:'#cdae7a', nieve:'#ddd7d4', bosque:'#587564', chocolate:'#8f6a5a'};
+const CHOC = {leche:'#a87b60', amargo:'#5f4035', blanco:'#efe2c8', fresa:'#d99ea5'};
 const col = (...k) => Object.fromEntries(k.map(n => [n, PAL[n]]));
 const nom = s => Object.fromEntries(s.split(' ').map(n => [n, n]));
 const elegir = (grupos, d) => Object.fromEntries(grupos.map(([k,,o]) => [k, d?.[k] in o ? d[k] : Object.keys(o)[0]]));
 const circ = (x,y,r,f,extra='') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${extra}/>`;
 const corazon = c => `<path fill="${c}" d="M0 13C-22-2-11-18 0-7 11-18 22-2 0 13Z"/>`;
 const estrella = c => `<path fill="${c}" stroke="${c}" stroke-width="4" stroke-linejoin="round" d="M0-13 4-4 13-3 6 3 8 12 0 7-8 12-6 3-13-3-4-4Z"/>`;
-const mono = (x,y,s,c) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}" stroke="#0003"><path d="M-1 1-10 16-3 13 0 3 3 13 10 16 1 1Z"/><path d="M0 0C-9-11-20-8-17 1S-6 8 0 0C6 8 14 10 17 1S9-11 0 0Z"/>${circ(0,0,4,c)}</g>`;
+const mono = (x,y,s,c) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}" stroke="#0000001a"><path d="M-1 1-10 16-3 13 0 3 3 13 10 16 1 1Z"/><path d="M0 0C-9-11-20-8-17 1S-6 8 0 0C6 8 14 10 17 1S9-11 0 0Z"/>${circ(0,0,4,c)}</g>`;
+
+const ICONO = {
+  estrella: estrella('#cdae7a'), moño: mono(0,0,1.1,'#ab545f'), corazón: corazon('#ab545f'),
+  corona: '<path fill="#cdae7a" d="M-14 10-16-9-7-1 0-13 7-1 16-9 14 10Z"/>',
+  gatito: '<path fill="#fffdfc" stroke="#8f6a5a" stroke-width="1.5" d="M-13 2V-13L-5-8H5L13-13V2C13 16-13 16-13 2Z"/>' + circ(-5,1,1.6,'#4b3a3d') + circ(5,1,1.6,'#4b3a3d') + '<path d="M-2 6Q0 8 2 6" fill="none" stroke="#4b3a3d"/>',
+  carta: '<rect x="-12" y="-8" width="24" height="17" rx="3" fill="#fff" stroke="#a96b73" stroke-width="1.5"/><path d="M-12-6 0 3 12-6" fill="none" stroke="#a96b73" stroke-width="1.5"/>',
+  luna: '<path fill="#cdae7a" d="M4-12A12 12 0 1 0 12 6 10 10 0 0 1 4-12Z"/>',
+  flor: [0,1,2,3,4].map(i => circ(Math.cos(i*1.257)*7, Math.sin(i*1.257)*7, 5.5, '#dca4ab')).join('') + circ(0,0,4,'#cdae7a'),
+  brillos: '<path fill="#cdae7a" d="M0-13Q2-2 13 0 2 2 0 13-2 2-13 0-2-2 0-13Z"/>'
+};
 
 const ARTE = {
-'12': {lluvia:'❄',
+'12': {
   obj: [['color','Color',col('menta','bosque','rosa','lila','nieve')],
-    ['punta','Punta',{estrella:'⭐', moño:'🎀', corazón:'💗', corona:'👑', gatito:'🐱'}],
+    ['punta','Punta',{estrella:'Estrella', moño:'Moño', corazón:'Corazón', corona:'Corona', gatito:'Gatito'}],
     ['luces','Guirnalda',nom('doradas confeti perlas ninguna')]],
   regalo: [['forma','Adorno',nom('corazón bola estrella campana')], ['color','Color',col('rosa','rojo','dorado','cielo','lila')],
     ['lazo','Lazo',{sin:'sin lazo', ...col('dorado','rojo','nieve','menta')}]],
   zona: () => ({y0:95, y1:295, ancho: y => (y-50)*1.15}),
   fondo(d) {
-    let s = '<rect x="135" y="300" width="30" height="40" rx="7" fill="#8a5a3c"/>';
+    let s = '<ellipse cx="150" cy="340" rx="90" ry="5" fill="#0000000f"/><rect x="138" y="300" width="24" height="40" rx="4" fill="#a98472"/>';
     for (let i = 3; i >= 0; i--) {
       const t = 40+i*52, b = 135+i*58, w = 58+i*29;
-      s += `<path fill="${PAL[d.color]}" stroke="#0002" stroke-width="3" d="M150 ${t}C${150-w*.2} ${t+40} ${150-w*.6} ${b-20} ${150-w} ${b}${`q${w/4} 20 ${w/2} 0`.repeat(4)}C${150+w*.6} ${b-20} ${150+w*.2} ${t+40} 150 ${t}Z"/>`;
+      const p = `M150 ${t}C${150-w*.2} ${t+40} ${150-w*.6} ${b-20} ${150-w} ${b}${`q${w/4} 16 ${w/2} 0`.repeat(4)}C${150+w*.6} ${b-20} ${150+w*.2} ${t+40} 150 ${t}Z`;
+      s += `<path d="${p}" fill="${PAL[d.color]}"/><path d="${p}" fill="#fff" opacity="${(3-i)*.07}"/>`;
     }
     if (d.luces !== 'ninguna') for (const y of [125,190,255]) {
       const m = (y-55)*.5;
       s += `<path d="M${150-m} ${y}Q150 ${y+36} ${150+m} ${y}" fill="none" stroke="#fff9"/>`;
-      for (let j = 0; j <= 8; j++) s += circ(150-m+m*j/4, y+72*(j/8)*(1-j/8), 4,
-        d.luces === 'doradas' ? '#ffe08a' : d.luces === 'perlas' ? '#fff' : Object.values(PAL)[j%5], `class="luz" style="animation-delay:${j%3*.5}s"`);
+      for (let j = 0; j <= 8; j++) s += circ(150-m+m*j/4, y+72*(j/8)*(1-j/8), 3.5,
+        d.luces === 'doradas' ? '#f5dfa8' : d.luces === 'perlas' ? '#fff' : Object.values(PAL)[j%5], `class="luz" style="animation-delay:${j%3*.6}s"`);
     }
-    return s + `<text x="150" y="56" font-size="40" text-anchor="middle">${this.obj[1][2][d.punta]}</text>`;
+    return s + `<g transform="translate(150 40) scale(1.2)">${ICONO[d.punta]}</g>`;
   },
   dibujo(e) {
     const c = PAL[e.color];
@@ -105,9 +121,9 @@ const ARTE = {
       campana: `<path fill="${c}" d="M-13 10Q-8 8-8-2C-8-15 8-15 8-2Q8 8 13 10Z"/>${circ(0,12,3,c)}`}[e.forma]
       + circ(-5,-4,2.5,'#fff9') + (e.lazo === 'sin' ? '' : mono(0,-11,.6,PAL[e.lazo]));
   }},
-'01': {lluvia:'✨',
+'01': {
   obj: [['vidrio','Vidrio',col('cielo','rosa','menta','lila')], ['tapa','Tapa',col('chocolate','rosa','dorado','lila')],
-    ['etiqueta','Etiqueta',{carta:'💌', luna:'🌙', flor:'🌸', brillos:'✨'}]],
+    ['etiqueta','Etiqueta',{carta:'Carta', luna:'Luna', flor:'Flor', brillos:'Destello'}]],
   regalo: [['color','Papel',col('dorado','rosa','cielo','menta','lila')], ['estampado','Estampado',nom('liso puntitos rayas corazón')],
     ['brillo','Brillo',nom('suave halo chispa')]],
   zona: () => ({y0:135, y1:315, ancho: () => 210, abajo:true}),
@@ -115,15 +131,15 @@ const ARTE = {
     const v = PAL[d.vidrio];
     return `<path fill="${v}" fill-opacity=".3" stroke="${v}" stroke-width="7" d="M105 75V92C105 112 35 108 35 150V300Q35 337 70 337H230Q265 337 265 300V150C265 108 195 112 195 92V75Z"/>
     <rect x="92" y="46" width="116" height="32" rx="10" fill="${PAL[d.tapa]}"/><path d="M52 165V290" stroke="#fff9" stroke-width="8" stroke-linecap="round"/>
-    <path d="M192 88 232 112" stroke="#8a5a3c" stroke-width="2"/><rect x="218" y="106" width="44" height="36" rx="9" fill="#fff8ee" stroke="${v}"/><text x="240" y="132" font-size="20" text-anchor="middle">${this.obj[2][2][d.etiqueta]}</text>`;
+    <path d="M192 88 232 112" stroke="#8a5a3c" stroke-width="2"/><rect x="218" y="106" width="44" height="36" rx="9" fill="#fff8ee" stroke="${v}"/><g transform="translate(240 125)">${ICONO[d.etiqueta]}</g>`;
   },
   dibujo(e) {
     const c = PAL[e.color];
     const deco = {liso:'', puntitos: [[-4,0],[4,0],[0,6],[0,-5]].map(([x,y]) => circ(x,y,1.7,'#fff')).join(''),
       rayas:'<path d="M-7-2H7M-5 3H5" stroke="#fff" stroke-width="2"/>', corazón:`<g transform="scale(.38)">${corazon('#fff')}</g>`}[e.estampado];
-    return (e.brillo === 'halo' ? circ(0,0,18,c,'opacity=".35"') : '') + estrella(c) + deco + (e.brillo === 'chispa' ? '<text x="5" y="-6" font-size="11">✨</text>' : '');
+    return (e.brillo === 'halo' ? circ(0,0,18,c,'opacity=".35"') : '') + estrella(c) + deco + (e.brillo === 'chispa' ? '<path fill="#fff" stroke="#cdae7a" d="M9-16Q10-11 15-10 10-9 9-4 8-9 3-10 8-11 9-16Z"/>' : '');
   }},
-'02': {lluvia:'💗',
+'02': {
   obj: [['forma','Forma',nom('corazón redonda cuadrada')], ['color','Color',col('rojo','rosa','chocolate','lila','menta')],
     ['lazo','Lazo',{...col('dorado','nieve','rosa','rojo'), sin:'sin lazo'}]],
   regalo: [['choco','Chocolate',CHOC], ['forma','Forma',nom('redondo corazón cuadrado')], ['deco','Decoración',nom('rayitas cereza chispas nada')]],
@@ -159,7 +175,7 @@ function dibujar(m, diseno, regalos = [], clase = () => '') {
 </script>
 <script>
 const cfg = window.CONFIG;
-const nombres = cfg.nombres || {el:'Él', ella:'Ella'};
+const nombres = {el:'Davo', ella:'Yela'};
 // Día en que se abre cada mes; si no se indica, el último día
 const apertura = {'12':25, ...cfg.apertura};
 const objetos = [['🫙','Frasco de deseos'],['🍫','Caja de bombones'],['🪁','Chichigua'],['🐠','Pecera'],['🌷','Jardín'],['☁️','Nube'],['🏰','Castillo'],['🌌','Cielo'],['🎂','Bizcocho'],['🎃','Calabaza'],['🍰','Bizcocho'],['🎄','Arbolito']];
@@ -217,20 +233,17 @@ function pintar() {
   if (!yo) return;
   const meses = [...new Set([...(candado ? [mesNuevo()] : ['2026-12','2027-01','2027-02']), ...regalos.filter(r => r.para === persona).map(mesRegalo)])].sort();
   if (!meses.includes(mes)) mes = mesNuevo();
-  const mm = mes.slice(5);
-  $('tabs').replaceChildren(...[yo, yo === 'el' ? 'ella' : 'el'].map(p => boton(p === yo ? 'El mío 💗' : 'El de ' + nombres[p], () => { persona = p; pintar() }, p === persona)));
-  $('album').replaceChildren(...meses.map(m => boton(objetos[m.slice(5)-1][0] + ' ' + nombreMes(m).split(' ')[0], () => { mes = m; pintar() }, m === mes)));
-  $('titulo').textContent = objetos[mm-1][1] + ' de ' + nombreMes(mes);
+  $('tabs').replaceChildren(...[yo, yo === 'el' ? 'ella' : 'el'].map(p => boton(p === yo ? 'Mi arbolito' : 'Arbolito de ' + nombres[p], () => { persona = p; pintar() }, p === persona)));
+  $('album').replaceChildren(...meses.map(m => {
+    const n = nombreMes(m).split(' ')[0], repetido = meses.filter(x => x.slice(5) === m.slice(5)).length > 1;
+    return boton(n[0].toUpperCase() + n.slice(1) + (repetido ? ' ' + m.slice(0,4) : ''), () => { mes = m; pintar() }, m === mes);
+  }));
   const del = delMes(), vistos = leer(), faltan = Math.ceil((abreDe(mes) - Date.now()) / 864e5);
-  $('cuenta').textContent = `Regalitos: ${del.length} · ` + (!candado ? 'modo prueba' : faltan <= 0 ? 'abierto' : `faltan ${faltan} días`);
+  $('cuenta').textContent = (!del.length ? 'Aún no hay regalitos' : del.length === 1 ? '1 regalito' : del.length + ' regalitos')
+    + (candado && faltan > 0 ? (faltan === 1 ? ' · Se abre mañana' : ` · Se abre en ${faltan} días`) : '');
   $('escena').innerHTML = dibujar(mes, disenos[persona+'-'+mes], del, r => cerrado(r) ? 'cerrado' : r.para === yo && !vistos.includes(r.id) ? 'nuevo' : '');
   $('escena').onclick = e => { const g = e.target.closest('[data-i]'); if (g) abrir(del[g.dataset.i]) };
-  $('pista').textContent = del.length ? 'Toca un regalito para abrirlo' : 'Aquí todavía no hay regalitos';
-  $('accion').textContent = persona === yo ? '🎨 Personalizar' : '💌 Dejar regalito';
-  if ($('lluvia').dataset.m !== mm) {
-    $('lluvia').dataset.m = mm;
-    $('lluvia').innerHTML = Array.from({length:10}, (_,i) => `<i style="left:${i*10+3}%;animation-delay:-${i*3.7%12}s">${arteDe(mes).lluvia}</i>`).join('');
-  }
+  $('accion').textContent = persona === yo ? 'Personalizar' : 'Dejar un regalito';
 }
 function opciones(caja, grupos, valores, alCambiar) {
   caja.replaceChildren(...grupos.map(([k, titulo, o]) => {
@@ -248,7 +261,7 @@ function opciones(caja, grupos, valores, alCambiar) {
 }
 async function abrir(r) {
   actual = r;
-  let c = {asunto:'🔒 Todavía cerrado', texto:'Se abre el ' + largo(new Date(r.abre || 0))};
+  let c = {asunto:'Todavía cerrado', texto:'Se abre el ' + largo(new Date(r.abre || 0))};
   if (puedoLeer(r)) try { c = await contenido(r) } catch (e) { return avisar('No se pudo abrir: ' + e.code) }
   $('cartaAsunto').textContent = c.asunto || '';
   $('cartaTexto').textContent = c.texto;
@@ -266,7 +279,7 @@ function redactar(m) {
   const a = arteDe(m), ver = () => $('vistaR').innerHTML = `<svg viewBox="-24 -24 48 48">${a.dibujo(borrador)}</svg>`;
   borrador = elegir(a.regalo, editando?.estilo);
   opciones($('opR'), a.regalo, borrador, ver); ver();
-  $('destino').textContent = editando ? 'Editando tu regalito' : `Para ${nombres[persona]}, en ${nombreMes(m)}`;
+  $('destino').textContent = editando ? 'Editando tu regalito' : 'Para ' + nombres[persona];
   $('escribir').showModal();
 }
 $('accion').onclick = () => {
@@ -308,7 +321,7 @@ $('nuevo').onsubmit = async e => {
   try {
     const lote = db.batch(); escribir(lote, {...r, asunto, texto}); await lote.commit();
     cache.set(r.id, {asunto, texto}); mes = m;
-    avisar(editando ? 'Cambios guardados ✨' : 'Regalito enviado 💌'); limpiar();
+    avisar(editando ? 'Cambios guardados' : 'Regalito enviado'); limpiar();
   } catch (err) { alert('No se pudo guardar: ' + err.code) }
   $('enviar').disabled = false;
 };
@@ -319,8 +332,8 @@ $('azar').onclick = () => {
 };
 $('ver').onclick = () => {
   $('items').replaceChildren(...delMes().map(r => {
-    const li = document.createElement('li'); li.textContent = r.fecha + ' 🔒';
-    if (puedoLeer(r)) contenido(r).then(c => li.textContent = `${r.fecha} · ${c.asunto ? c.asunto + ': ' : ''}${c.texto}`);
+    const li = document.createElement('li'); li.textContent = largo(new Date(r.fecha+'T12:00'));
+    if (puedoLeer(r)) contenido(r).then(c => li.textContent += '\n' + (c.asunto ? c.asunto + ': ' : '') + c.texto);
     li.onclick = () => abrir(r);
     return li;
   }));
