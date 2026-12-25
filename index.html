@@ -13,7 +13,7 @@ body{margin:0;font-family:system-ui,sans-serif;background:var(--fondo);color:var
 main{max-width:460px;margin:auto;padding:16px}
 button,input,select,textarea{font:inherit;color:var(--tinta);background:var(--papel);border:1px solid #8886;border-radius:10px;padding:8px 12px}
 button{cursor:pointer}
-textarea{width:100%}
+#asunto,textarea{width:100%;margin-bottom:8px}
 .principal{background:var(--acento);color:#fff;border:0}
 [hidden]{display:none!important}
 nav,.barra{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
@@ -21,13 +21,14 @@ nav button[aria-pressed=true]{background:var(--pino);color:#fff}
 .estrella{font-size:2rem;color:#e0a800}
 .fila{display:flex;width:max-content;margin:-2px auto 0;padding:3px 8px;background:var(--pino);border-radius:24px}
 .fila button{width:min(10.5vw,44px);height:min(11vw,44px);padding:0;border:0;background:none;font-size:min(6vw,24px)}
+.fila .cerrado{opacity:.5}
 .fila .nuevo{animation:latir 1.4s infinite}
 @keyframes latir{50%{transform:scale(1.25)}}
-@media(prefers-reduced-motion:reduce){.fila .nuevo{animation:none;background:#fff5;border-radius:50%}}
-.tronco{width:42px;height:34px;margin:0 auto 16px;background:#7a5138}
-#lista{text-align:left}
+@media(prefers-reduced-motion:reduce){.fila .nuevo{animation:none}}
+.tronco{width:42px;height:34px;margin:0 auto;background:#7a5138}
+#lista{text-align:left;white-space:pre-wrap}
 dialog{max-width:340px;width:90%;border:0;border-radius:16px;background:var(--papel);color:var(--tinta);text-align:center}
-#cartaTexto{font-size:1.3rem;white-space:pre-wrap;overflow-wrap:anywhere}
+#cartaTexto{font-size:1.2rem;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -36,178 +37,236 @@ dialog{max-width:340px;width:90%;border:0;border-radius:16px;background:var(--pa
 <p id="aviso" role="status"></p>
 <form id="login" hidden>
   <select id="quien" aria-label="Quién eres"></select>
-  <input id="clave" type="password" placeholder="Tu clave" autocomplete="current-password">
+  <input id="clave" type="password" placeholder="Tu clave" required autocomplete="current-password">
   <button class="principal">Entrar</button>
 </form>
 <div id="app" hidden>
   <nav id="tabs"></nav>
+  <nav id="album" aria-label="Álbum"></nav>
+  <h2 id="titulo"></h2>
   <p id="cuenta"></p>
-  <div id="vistaArbol"><div class="estrella">★</div><div id="arbol"></div><div class="tronco"></div></div>
+  <div id="vistaArbol"><div class="estrella" id="icono"></div><div id="arbol"></div><div class="tronco" id="tronco"></div></div>
   <ul id="lista" hidden></ul>
   <form id="nuevo">
+    <p id="destino"></p>
+    <input id="asunto" maxlength="80" placeholder="Asunto" required>
     <textarea id="texto" rows="3" maxlength="500" placeholder="Escribe tu mensajito" required></textarea>
-    <div class="barra"><select id="adorno" aria-label="Adorno"></select><button class="principal">Dejar regalito</button></div>
+    <div class="barra"><select id="adorno" aria-label="Adorno"></select><button class="principal" id="enviar">Dejar regalito</button><button type="button" id="cancelar" hidden>Cancelar</button></div>
   </form>
   <div class="barra">
-    <button id="ver">Ver en lista</button>
+    <button id="azar">Recuerdo al azar</button>
+    <button id="ver">Árbol / lista</button>
     <button id="exportar">Descargar respaldo</button>
     <button id="importar">Importar respaldo</button>
     <button id="salir">Salir</button>
   </div>
   <input id="archivo" type="file" accept=".json" hidden>
 </div>
-<dialog id="carta"><p id="cartaTexto"></p><small id="cartaPie"></small><form method="dialog"><p><button>Cerrar</button></p></form></dialog>
+<dialog id="carta"><h3 id="cartaAsunto"></h3><p id="cartaTexto"></p><small id="cartaPie"></small>
+  <div class="barra"><button id="editar">Editar</button><button id="borrar">Borrar</button><button id="cerrar">Cerrar</button></div></dialog>
 </main>
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const cfg = window.CONFIG || {};
-const demo = !cfg.firebase;
+const cfg = window.CONFIG;
 const nombres = cfg.nombres || {el:'Él', ella:'Ella'};
+// Día en que se abre cada mes; si no se indica, el último día
+const apertura = {'12':25, ...cfg.apertura};
+const objetos = [['🫙','Frasco de deseos'],['🍫','Caja de bombones'],['🪁','Chichigua'],['🐠','Pecera'],['🌷','Jardín'],['☁️','Nube'],['🏰','Castillo'],['🌌','Cielo'],['🎂','Bizcocho'],['🎃','Calabaza'],['🍰','Bizcocho'],['🎄','Arbolito']];
 const adornos = {soulmate:['💞','Your Soulmate'], regalo:['🎁','Regalo'], estrella:['🌟','Estrella'], dulce:['🍬','Dulce']};
-const ejemplos = ['Mensaje de ejemplo 1','Mensaje de ejemplo 2','Mensaje de ejemplo 3']
-  .map((texto,t)=>({id:'ejemplo-'+t, para:'ella', de:'el', adorno:'soulmate', fecha:'2026-12-16', t, texto}));
-const CLAVE = 'arbolitos-prueba';
 const $ = id => document.getElementById(id);
-let yo, arbol, regalos = [], db, parar, enLista = false;
+firebase.initializeApp(cfg.firebase);
+const db = firebase.firestore();
+const doc = (col,id) => db.collection(col).doc(id);
+const cache = new Map();
+let yo, persona, mes, actual, parar, regalos = [], editando = null, enLista = false;
 
-const leer = k => { try { return JSON.parse(localStorage.getItem(k)) || [] } catch { return [] } };
-const guardar = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch { return false } };
 const avisar = m => $('aviso').textContent = m;
-const hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10) };
-const fechaBonita = f => new Date(f+'T12:00').toLocaleDateString('es', {day:'numeric', month:'long', year:'numeric'});
+const leer = () => { try { return JSON.parse(localStorage.getItem('vistos-'+yo)) || [] } catch { return [] } };
+const mesDe = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+const hoy = () => { const d = new Date(); return mesDe(d) + '-' + String(d.getDate()).padStart(2,'0') };
+const largo = d => d.toLocaleDateString('es', {day:'numeric', month:'long', year:'numeric'});
+const nombreMes = m => new Date(m+'-15T12:00').toLocaleDateString('es', {month:'long', year:'numeric'});
+const mesRegalo = r => r.mes || r.fecha.slice(0,7);
+const cerrado = r => Date.now() < (r.abre || 0);
+const puedoLeer = r => r.de === yo || !cerrado(r);
 const adornoDe = r => adornos[r.adorno] || adornos.regalo;
-const reales = () => regalos.filter(r => !r.id.startsWith('ejemplo-'));
 
-for (const p of ['el','ella']) {
-  $('quien').add(new Option(nombres[p], p));
+function abreDe(m) {
+  const [a,n] = m.split('-').map(Number);
+  return new Date(a, n-1, apertura[m.slice(5)] || new Date(a, n, 0).getDate()).getTime();
+}
+// Pasado el día de apertura, lo nuevo va al mes siguiente
+function mesNuevo() {
+  const d = new Date(); d.setHours(0,0,0,0);
+  return d.getTime() > abreDe(mesDe(d)) ? mesDe(new Date(d.getFullYear(), d.getMonth()+1, 1)) : mesDe(d);
+}
+// Los mensajes anteriores traen el texto en "regalos"; los nuevos, en "cartas"
+async function contenido(r) {
+  if (r.texto !== undefined) return r;
+  if (!cache.has(r.id)) cache.set(r.id, (await doc('cartas', r.id).get()).data());
+  return cache.get(r.id);
+}
+function escribir(lote, {id, asunto = '', texto, ...meta}) {
+  lote.set(doc('regalos', id), meta);
+  lote.set(doc('cartas', id), {asunto, texto, de: meta.de, abre: meta.abre});
+}
+function boton(texto, accion, activo) {
   const b = document.createElement('button');
-  b.textContent = 'Árbol de ' + nombres[p];
-  b.dataset.p = p;
-  b.onclick = () => { arbol = p; avisar(''); pintar() };
-  $('tabs').append(b);
+  b.textContent = texto; b.onclick = accion;
+  if (activo !== undefined) b.setAttribute('aria-pressed', activo);
+  return b;
 }
-for (const [k,[icono,nombre]] of Object.entries(adornos)) $('adorno').add(new Option(icono+' '+nombre, k));
-
-function mostrarLogin() {
-  $('login').hidden = false; $('app').hidden = true; $('clave').hidden = demo;
-}
-function entrar(p) {
-  yo = arbol = p;
-  $('login').hidden = true; $('app').hidden = false;
-  avisar(demo ? 'Modo prueba: se guarda solo en este navegador' : '');
-  pintar();
-}
-function cargarDemo() { regalos = [...ejemplos, ...leer(CLAVE)]; pintar() }
 
 function pintar() {
   if (!yo) return;
-  const del = regalos.filter(r => r.para === arbol).sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
-  const vistos = new Set(leer('vistos-'+yo));
-  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === arbol));
-  $('cuenta').textContent = del.length ? 'Regalitos: ' + del.length : 'Todavía no hay regalitos';
+  const suyos = regalos.filter(r => r.para === persona);
+  const meses = [...new Set([mesNuevo(), ...suyos.map(mesRegalo)])].sort();
+  if (!meses.includes(mes)) mes = mesNuevo();
+  $('tabs').replaceChildren(...['el','ella'].map(p =>
+    boton('De ' + nombres[p], () => { persona = p; avisar(''); limpiar() }, p === persona)));
+  $('album').replaceChildren(...meses.map(m =>
+    boton(objetos[m.slice(5)-1][0] + ' ' + nombreMes(m), () => { mes = m; pintar() }, m === mes)));
+  const [icono, objeto] = objetos[mes.slice(5)-1], diciembre = mes.endsWith('-12');
+  $('icono').textContent = diciembre ? '★' : icono;
+  $('tronco').hidden = !diciembre;
+  $('titulo').textContent = objeto + ' de ' + nombreMes(mes);
+  const del = suyos.filter(r => mesRegalo(r) === mes).sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
+  const faltan = Math.ceil((abreDe(mes) - Date.now()) / 864e5);
+  $('cuenta').textContent = `Regalitos: ${del.length}. ` +
+    (faltan <= 0 ? 'Abierto' : faltan === 1 ? 'Falta 1 día para abrir' : `Faltan ${faltan} días para abrir`);
+  const vistos = leer();
   $('arbol').replaceChildren(); $('lista').replaceChildren();
   for (let i = 0, ancho = 1; i < del.length; i += ancho, ancho = Math.min(ancho+1, 8)) {
     const fila = document.createElement('div'); fila.className = 'fila';
     for (const r of del.slice(i, i+ancho)) {
-      const b = document.createElement('button');
-      b.textContent = adornoDe(r)[0];
-      b.setAttribute('aria-label', 'Abrir regalo del ' + fechaBonita(r.fecha));
-      if (r.para === yo && !vistos.has(r.id)) b.className = 'nuevo';
-      b.onclick = () => abrir(r, b);
+      const b = boton(adornoDe(r)[0], () => abrir(r));
+      b.setAttribute('aria-label', 'Regalo del ' + r.fecha);
+      if (cerrado(r)) b.className = 'cerrado';
+      else if (r.para === yo && !vistos.includes(r.id)) b.className = 'nuevo';
       fila.append(b);
     }
     $('arbol').append(fila);
   }
-  for (const r of del) {
+  if (enLista) for (const r of del) {
     const li = document.createElement('li');
-    li.textContent = fechaBonita(r.fecha) + ': ' + r.texto;
+    li.textContent = r.fecha + ': 🔒';
+    if (puedoLeer(r)) contenido(r).then(c => li.textContent = `${r.fecha}: ${c.asunto ? c.asunto + '\n' : ''}${c.texto}`).catch(() => {});
     $('lista').append(li);
   }
   $('vistaArbol').hidden = enLista; $('lista').hidden = !enLista;
-  $('nuevo').hidden = arbol === yo;
+  $('nuevo').hidden = persona === yo;
+  $('destino').textContent = editando ? 'Editando tu mensaje' : 'Se guardará en ' + nombreMes(mesNuevo());
 }
 
-function abrir(r, boton) {
-  $('cartaTexto').textContent = r.texto;
-  $('cartaPie').textContent = `${adornoDe(r)[1]}, de ${nombres[r.de]}, ${fechaBonita(r.fecha)}`;
+async function abrir(r) {
+  actual = r;
+  let c = {asunto:'🔒 Todavía cerrado', texto:'Se abre el ' + largo(new Date(r.abre || 0))};
+  if (puedoLeer(r)) try { c = await contenido(r) } catch (e) { return avisar('No se pudo abrir: ' + e.code) }
+  $('cartaAsunto').textContent = c.asunto || '';
+  $('cartaTexto').textContent = c.texto;
+  $('cartaPie').textContent = `${adornoDe(r)[1]}, de ${nombres[r.de]}, ${largo(new Date(r.fecha+'T12:00'))}` +
+    (cerrado(r) ? '. Se abre el ' + largo(new Date(r.abre)) : '');
+  $('editar').hidden = $('borrar').hidden = !(r.de === yo && cerrado(r));
   $('carta').showModal();
-  if (r.para === yo) {
-    const v = leer('vistos-'+yo);
-    if (!v.includes(r.id)) guardar('vistos-'+yo, [...v, r.id]);
-    boton.classList.remove('nuevo');
+  if (r.para === yo && !cerrado(r) && !leer().includes(r.id)) {
+    try { localStorage.setItem('vistos-'+yo, JSON.stringify([...leer(), r.id])) } catch {}
+    pintar();
   }
 }
-
-async function agregar(lista) {
-  const ya = new Set(regalos.map(r => r.id));
-  const faltan = lista.filter(r => !ya.has(r.id));
-  if (demo) {
-    if (!guardar(CLAVE, [...leer(CLAVE), ...faltan])) throw new Error('el navegador no permite guardar');
-    cargarDemo();
-  } else {
-    for (let i = 0; i < faltan.length; i += 400) {
-      const lote = db.batch();
-      faltan.slice(i, i+400).forEach(({id, ...datos}) => lote.set(db.collection('regalos').doc(id), datos));
-      await lote.commit();
-    }
-  }
-  return faltan.length;
+function limpiar() {
+  editando = null; $('nuevo').reset();
+  $('enviar').textContent = 'Dejar regalito'; $('cancelar').hidden = true; pintar();
 }
 
-$('login').onsubmit = async e => {
-  e.preventDefault();
-  const p = $('quien').value;
-  if (demo) return entrar(p);
-  try { await firebase.auth().signInWithEmailAndPassword(cfg.correos[p], $('clave').value); $('clave').value = '' }
-  catch (err) { avisar('No se pudo entrar: ' + err.code) }
+$('cerrar').onclick = () => $('carta').close();
+$('cancelar').onclick = limpiar;
+$('editar').onclick = async () => {
+  const c = await contenido(actual);
+  editando = actual;
+  $('asunto').value = c.asunto; $('texto').value = c.texto; $('adorno').value = actual.adorno;
+  $('enviar').textContent = 'Guardar cambios'; $('cancelar').hidden = false;
+  $('carta').close(); pintar(); $('texto').focus();
+};
+$('borrar').onclick = async () => {
+  if (!confirm('¿Borrar este regalito para siempre?')) return;
+  const lote = db.batch();
+  lote.delete(doc('regalos', actual.id)); lote.delete(doc('cartas', actual.id));
+  $('carta').close();
+  try { await lote.commit(); cache.delete(actual.id); avisar('Regalito borrado'); limpiar() }
+  catch (e) { avisar('No se pudo borrar: ' + e.code) }
 };
 $('nuevo').onsubmit = async e => {
   e.preventDefault();
-  const texto = $('texto').value.trim();
-  if (!texto) return;
-  const boton = e.submitter; boton.disabled = true;
+  const asunto = $('asunto').value.trim(), texto = $('texto').value.trim(), adorno = $('adorno').value;
+  if (!asunto || !texto) return;
+  const m = mesNuevo();
+  const r = editando ? {...editando, adorno} : {id: Date.now()+'-'+Math.random().toString(36).slice(2,7),
+    para: persona, de: yo, adorno, fecha: hoy(), t: Date.now(), mes: m, abre: abreDe(m)};
+  $('enviar').disabled = true;
   try {
-    await agregar([{id: Date.now()+'-'+Math.random().toString(36).slice(2,7), para: arbol, de: yo,
-      adorno: $('adorno').value, fecha: hoy(), t: Date.now(), texto}]);
-    $('texto').value = ''; avisar('Regalito enviado 💌');
-  } catch (err) { avisar('No se pudo enviar: ' + err.message) }
-  boton.disabled = false;
+    const lote = db.batch(); escribir(lote, {...r, asunto, texto}); await lote.commit();
+    cache.set(r.id, {asunto, texto}); mes = r.mes;
+    avisar(editando ? 'Cambios guardados' : 'Regalito enviado 💌'); limpiar();
+  } catch (err) { avisar('No se pudo guardar: ' + err.code) }
+  $('enviar').disabled = false;
 };
-$('ver').onclick = () => { enLista = !enLista; $('ver').textContent = enLista ? 'Ver árbol' : 'Ver en lista'; pintar() };
-$('salir').onclick = () => demo ? mostrarLogin() : firebase.auth().signOut();
-$('exportar').onclick = () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(reales(), null, 1)], {type:'application/json'}));
-  a.download = `respaldo-arbolitos-${hoy()}.json`;
-  a.click();
+$('azar').onclick = () => {
+  const abiertos = regalos.filter(r => r.para === yo && !cerrado(r));
+  if (!abiertos.length) return avisar('Todavía no hay recuerdos abiertos');
+  abrir(abiertos[Math.floor(Math.random() * abiertos.length)]);
+};
+$('ver').onclick = () => { enLista = !enLista; pintar() };
+$('salir').onclick = () => firebase.auth().signOut();
+$('exportar').onclick = async () => {
+  try {
+    const todo = await Promise.all(regalos.filter(puedoLeer).map(async r => {
+      const {asunto, texto} = await contenido(r); return {...r, asunto, texto};
+    }));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(todo, null, 1)], {type:'application/json'}));
+    a.download = `respaldo-arbolitos-${hoy()}.json`; a.click();
+  } catch (e) { avisar('No se pudo respaldar: ' + e.code) }
 };
 $('importar').onclick = () => $('archivo').click();
 $('archivo').onchange = async e => {
   try {
     const lista = JSON.parse(await e.target.files[0].text());
     if (!Array.isArray(lista) || !lista.every(r => r.id && r.texto && r.fecha && nombres[r.para]))
-      throw new Error('el archivo no es un respaldo válido');
-    avisar('Mensajes importados: ' + await agregar(lista));
+      throw new Error('archivo no válido');
+    const ya = new Set(regalos.map(r => r.id)), faltan = lista.filter(r => !ya.has(r.id));
+    for (let i = 0; i < faltan.length; i += 200) {
+      const lote = db.batch();
+      for (const r of faltan.slice(i, i+200)) {
+        if (r.abre) escribir(lote, r);
+        else { const {id, ...datos} = r; lote.set(doc('regalos', id), datos) }
+      }
+      await lote.commit();
+    }
+    avisar('Mensajes importados: ' + faltan.length);
   } catch (err) { avisar('No se pudo importar: ' + err.message) }
   e.target.value = '';
 };
-
-if (demo) { regalos = [...ejemplos, ...leer(CLAVE)]; mostrarLogin() }
-else {
-  firebase.initializeApp(cfg.firebase);
-  db = firebase.firestore();
-  firebase.auth().onAuthStateChanged(u => {
-    if (parar) parar();
-    if (!u) { yo = null; regalos = []; return mostrarLogin() }
-    entrar(u.email === cfg.correos.ella ? 'ella' : 'el');
-    parar = db.collection('regalos').onSnapshot(
-      s => { regalos = s.docs.map(d => ({id: d.id, ...d.data()})); pintar() },
-      err => avisar('No se pudieron leer los regalos: ' + err.code));
-  });
-}
+for (const p of ['el','ella']) $('quien').add(new Option(nombres[p], p));
+for (const [k,[icono,nombre]] of Object.entries(adornos)) $('adorno').add(new Option(icono+' '+nombre, k));
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  try { await firebase.auth().signInWithEmailAndPassword(cfg.correos[$('quien').value], $('clave').value); $('clave').value = ''; avisar('') }
+  catch (err) { avisar('No se pudo entrar: ' + err.code) }
+};
+firebase.auth().onAuthStateChanged(u => {
+  if (parar) parar();
+  cache.clear(); regalos = []; editando = null; $('carta').close(); $('nuevo').reset();
+  yo = u ? (u.email === cfg.correos.ella ? 'ella' : 'el') : null;
+  $('login').hidden = !!u; $('app').hidden = !u;
+  if (!u) return;
+  persona = yo; mes = mesNuevo(); limpiar();
+  parar = db.collection('regalos').onSnapshot(
+    s => { regalos = s.docs.map(d => ({id: d.id, ...d.data()})); pintar() },
+    err => avisar('No se pudieron leer los regalos: ' + err.code));
+});
 </script>
 </body>
 </html>
