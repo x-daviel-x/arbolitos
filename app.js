@@ -193,10 +193,10 @@ function pintar() {
     return boton(n[0].toUpperCase() + n.slice(1) + (repetido ? ' ' + m.slice(0,4) : ''), () => { mes = m; pintar() }, m === mes);
   }));
   const del = delMes(), vistos = leer(), faltan = Math.ceil((abreDe(mes) - Date.now()) / 864e5);
-  const abre = new Date(abreDe(mes)), nm = nombreMes(mes), dato = (n,t) => `<div><b>${n}</b><span>${t}</span></div>`;
-  $('cuenta').innerHTML = dato(del.length, del.length === 1 ? 'regalito' : 'regalitos') +
-    (faltan > 0 ? dato(faltan, faltan === 1 ? 'día falta' : 'días faltan') : '') +
-    dato(abre.getDate() + ' ' + nm[0].toUpperCase() + nm.slice(1,3), faltan > 0 ? 'se abre' : 'abierto desde');
+  const abre = new Date(abreDe(mes)), nm = nombreMes(mes), dato = (t,n) => `<div><span>${t}</span><b>${n}</b></div>`;
+  $('cuenta').innerHTML = dato(del.length === 1 ? 'Regalito' : 'Regalitos', del.length) +
+    (faltan > 0 ? dato(faltan === 1 ? 'Falta' : 'Faltan', faltan === 1 ? '1 día' : faltan + ' días')
+      : dato('Abierto desde', abre.getDate() + ' ' + nm[0].toUpperCase() + nm.slice(1,3)));
   $('leerMes').hidden = !(persona === yo && del.some(puedoLeer));
   mostrar(mes, disenos[persona+'-'+mes], del, vistos);
   $('accion').innerHTML = `<svg class="ic"><use href="#i-${persona === yo ? 'pincel' : 'carta'}"/></svg>` + (persona === yo ? 'Personalizar' : 'Dejar un regalito');
