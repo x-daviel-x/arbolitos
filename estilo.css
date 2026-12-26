@@ -38,8 +38,9 @@ dialog.saliendo::backdrop{animation:desvanece .32s forwards}@keyframes desvanece
 #opciones .fila{width:100%;justify-content:flex-start;gap:16px;min-height:58px;border-bottom:1px dashed var(--linea)}
 #vistaD3d{height:30dvh}#vistaD svg{display:block;width:100%;height:30dvh}#vistaR3d{height:120px}#vistaR svg{display:block;width:100%;height:100px}
 .pest{gap:2px;margin:6px 0}
-.fichas{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;min-height:68px;padding:8px 0;animation:aparece .3s}
-.ficha{width:56px;height:56px;padding:0;border-radius:50%;background:#fffaf5;border:1px solid var(--linea)}
+.fichas{display:flex;flex-wrap:nowrap;justify-content:space-evenly;align-items:center;gap:12px;width:100%;height:82px;min-height:82px;max-height:82px;padding:8px 5px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--linea) transparent;animation:aparece .3s}
+.fichas::-webkit-scrollbar{height:4px}.fichas::-webkit-scrollbar-track{background:transparent}.fichas::-webkit-scrollbar-thumb{background:var(--linea);border-radius:99px}
+.ficha{flex:0 0 56px;width:56px;min-width:56px;height:56px;padding:0;border-radius:50%;background:#fffaf5;border:1px solid var(--linea);scroll-snap-align:center}
 .ficha i{width:38px;height:38px;border-radius:50%}.ficha svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.4}
 .ficha[aria-pressed=true]{box-shadow:0 0 0 2px var(--acento);transform:scale(1.1)}
 #items{list-style:none;margin:0;padding:0;text-align:left}
