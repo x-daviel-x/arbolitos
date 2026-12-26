@@ -2,7 +2,10 @@ const PAL = {rosa:'#dca4ab', rojo:'#ab545f', lila:'#b5a6c2', menta:'#a3bcaa', ci
 const CHOC = {leche:'#a87b60', amargo:'#5f4035', blanco:'#efe2c8', fresa:'#d99ea5'};
 const col = (...k) => Object.fromEntries(k.map(n => [n, PAL[n]]));
 const nom = s => Object.fromEntries(s.split(' ').map(n => [n, n]));
-const elegir = (grupos, d) => Object.fromEntries(grupos.map(([k,,o]) => [k, d?.[k] in o ? d[k] : Object.keys(o)[0]]));
+const elegir = (grupos, d) => Object.fromEntries(grupos.map(([k,,o]) => {
+  const valor = k === 'punta' && d?.[k] === 'corona' ? 'rombo' : d?.[k];
+  return [k, valor in o ? valor : Object.keys(o)[0]];
+}));
 const circ = (x,y,r,f,extra='') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${extra}/>`;
 const corazon = c => `<path fill="${c}" d="M0 13C-22-2-11-18 0-7 11-18 22-2 0 13Z"/>`;
 const estrella = c => `<path fill="${c}" stroke="${c}" stroke-width="4" stroke-linejoin="round" d="M0-13 4-4 13-3 6 3 8 12 0 7-8 12-6 3-13-3-4-4Z"/>`;
@@ -10,7 +13,7 @@ const mono = (x,y,s,c) => `<g transform="translate(${x} ${y}) scale(${s})" fill=
 
 const ICONO = {
   estrella: estrella('#cdae7a'), moño: mono(0,0,1.1,'#ab545f'), corazón: corazon('#ab545f'),
-  corona: '<path fill="#cdae7a" d="M-14 10-16-9-7-1 0-13 7-1 16-9 14 10Z"/>',
+  rombo: '<path fill="#cdae7a" d="M0-14 11 0 0 14-11 0Z"/>',
   gatito: '<path fill="#fffdfc" stroke="#8f6a5a" stroke-width="1.5" d="M-13 2V-13L-5-8H5L13-13V2C13 16-13 16-13 2Z"/>' + circ(-5,1,1.6,'#4b3a3d') + circ(5,1,1.6,'#4b3a3d') + '<path d="M-2 6Q0 8 2 6" fill="none" stroke="#4b3a3d"/>',
   carta: '<rect x="-12" y="-8" width="24" height="17" rx="3" fill="#fff" stroke="#a96b73" stroke-width="1.5"/><path d="M-12-6 0 3 12-6" fill="none" stroke="#a96b73" stroke-width="1.5"/>',
   luna: '<path fill="#cdae7a" d="M4-12A12 12 0 1 0 12 6 10 10 0 0 1 4-12Z"/>',
@@ -21,7 +24,7 @@ const ICONO = {
 const ARTE = {
 '12': {
   obj: [['color','Color',col('menta','bosque','rosa','lila','nieve')],
-    ['punta','Punta',{estrella:'Estrella', moño:'Moño', corazón:'Corazón', corona:'Corona', gatito:'Gatito'}],
+    ['punta','Punta',{estrella:'Estrella', moño:'Lazo', corazón:'Corazón', rombo:'Rombo', gatito:'Gatito'}],
     ['luces','Guirnalda',nom('doradas confeti perlas ninguna')]],
   regalo: [['forma','Caja',{corazón:'Corazón', bola:'Redonda', estrella:'Cuadrada', campana:'Alta'}], ['color','Color',col('rosa','rojo','dorado','cielo','lila')],
     ['lazo','Lazo',{...col('dorado','rojo','nieve','menta'), sin:'Sin lazo'}], ['papel','Papel',{liso:'Liso', rayas:'Rayas', lunares:'Lunares', corazones:'Corazones'}]],
@@ -152,6 +155,7 @@ function boton(texto, accion, activo) {
 
 let disenos = {}, parar2, borrador;
 const arteDe = m => ARTE[m.slice(5)] || ARTE['12'];
+const modeloDeMes = m => m.slice(5)==='12' ? 'arbol' : m.slice(5)==='01' ? 'frasco' : null;
 const delMes = () => regalos.filter(r => r.para === persona && mesRegalo(r) === mes).sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
 function pintar() {
   if (!yo) return;
@@ -200,9 +204,9 @@ async function abrir(r) {
 }
 function limpiar() { editando = null; $('nuevo').reset(); $('escribir').close(); pintar() }
 function redactar(m) {
-  const a = arteDe(m), tres = hay3d && m.endsWith('-12');
+  const a = arteDe(m), modelo = hay3d ? modeloDeMes(m) : null, tres = !!modelo;
   $('vistaR').hidden = tres; $('vistaR3d').hidden = !tres;
-  const ver = () => tres ? vista('vistaR3d', true).pintar(borrador) : $('vistaR').innerHTML = `<svg viewBox="-24 -24 48 48">${a.dibujo(borrador)}</svg>`;
+  const ver = () => tres ? vista('vistaR3d', modelo==='frasco' ? 'estrella' : 'regalo').pintar(borrador) : $('vistaR').innerHTML = `<svg viewBox="-24 -24 48 48">${a.dibujo(borrador)}</svg>`;
   borrador = elegir(a.regalo, editando?.estilo);
   opciones($('opR'), a.regalo, borrador, ver); ver();
   $('destino').textContent = editando ? 'Editar regalito' : 'Nuevo regalito';
@@ -211,9 +215,9 @@ function redactar(m) {
 $('accion').onclick = () => {
   if (persona !== yo) { editando = null; return redactar(candado ? mesNuevo() : mes) }
   const a = arteDe(mes), id = yo+'-'+mes, d = elegir(a.obj, disenos[id]), m = mes;
-  const tres = hay3d && m.endsWith('-12');
+  const modelo = hay3d ? modeloDeMes(m) : null, tres = !!modelo;
   $('vistaD').hidden = tres; $('vistaD3d').hidden = !tres;
-  const ver = () => tres ? vista('vistaD3d').pintar(d) : $('vistaD').innerHTML = dibujar(m, d);
+  const ver = () => tres ? vista('vistaD3d', modelo).pintar(d) : $('vistaD').innerHTML = dibujar(m, d);
   opciones($('opD'), a.obj, d, ver); ver();
   $('okD').onclick = async () => {
     try { await doc('disenos', id).set(d); $('diseno').close() } catch (e) { preguntar('No se pudo guardar: ' + e.code) }
@@ -258,7 +262,7 @@ $('azar').onclick = () => {
   if (!abiertos.length) return avisar('Todavía no hay recuerdos abiertos');
   const r = abiertos[Math.floor(Math.random() * abiertos.length)];
   persona = yo; mes = mesRegalo(r); pintar();
-  if (hay3d && mes.endsWith('-12')) vistas.escena3d.enfocar(r.id); else abrir(r);
+  if (hay3d && modeloDeMes(mes)) vistas.escena3d.enfocar(r.id); else abrir(r);
 };
 $('ver').onclick = () => {
   let dia;
@@ -271,6 +275,7 @@ $('ver').onclick = () => {
     li.onclick = () => abrir(r);
     return nodos;
   }));
+  $('listaTitulo').textContent = persona === yo ? 'Cartas recibidas' : 'Cartas enviadas';
   $('lista').showModal();
 };
 $('salir').onclick = () => firebase.auth().signOut();
@@ -324,16 +329,22 @@ firebase.auth().onAuthStateChanged(u => {
 $('menu').onclick = () => $('opciones').showModal();
 $('opciones').onclick = e => { if (e.target.closest('button')) $('opciones').close() };
 
-const vistas = {};
+const vistas = {}, tipoVistas = {};
 let mostrado;
 $('carta').addEventListener('close', () => vistas.escena3d?.soltar());
-function vista(id, solo) { return vistas[id] ||= Vista3D($(id), solo) }
+function vista(id, modelo='arbol') {
+  if (!vistas[id] || tipoVistas[id] !== modelo) {
+    vistas[id]?.destruir?.();
+    vistas[id] = Vista3D($(id), modelo); tipoVistas[id] = modelo;
+  }
+  return vistas[id];
+}
 function mostrar(m, diseno, del, vistos) {
-  const tres = hay3d && m.endsWith('-12');
+  const modelo = hay3d ? modeloDeMes(m) : null, tres = !!modelo;
   const nuevo = r => !cerrado(r) && r.para === yo && !vistos.includes(r.id);
   $('escena').hidden = tres; $('escena3d').hidden = !tres;
   if (mostrado !== persona+m) { mostrado = persona+m; $(tres ? 'escena3d' : 'escena').animate([{opacity:0, transform:'scale(.93)'}, {opacity:1, transform:'none'}], {duration:550, easing:'cubic-bezier(.2,.9,.25,1)'}) }
-  if (tres) return vista('escena3d').pintar(diseno, del, nuevo, abrir);
+  if (tres) return vista('escena3d', modelo).pintar(diseno, del, nuevo, abrir);
   $('escena').innerHTML = dibujar(m, diseno, del, r => cerrado(r) ? 'cerrado' : nuevo(r) ? 'nuevo' : '');
   $('escena').onclick = e => { const g = e.target.closest('[data-i]'); if (g) abrir(del[g.dataset.i]) };
 }
