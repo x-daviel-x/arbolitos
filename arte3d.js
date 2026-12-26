@@ -161,7 +161,7 @@ function Vista3D(cont, soloRegalo) {
     if (!w || !h || document.hidden) return;
     if (w !== W || h !== H) {
       W = w; H = h; ren.setSize(w,h); cam.aspect = w/h;
-      const tan = Math.tan(cam.fov*Math.PI/360), [an,al,cy,sube] = soloRegalo ? [.9,.9,.24,.45] : [5.6,5.3,1.6,.34];
+      const tan = Math.tan(cam.fov*Math.PI/360), [an,al,cy,sube] = soloRegalo ? [.9,.9,.24,.45] : [4.75,4.7,1.6,.36];
       const dist = Math.max(an/(2*tan*cam.aspect), al/(2*tan));
       cam.position.set(0, cy+dist*sube, dist*.94); cam.lookAt(0,cy,0); cam.updateProjectionMatrix();
     }
