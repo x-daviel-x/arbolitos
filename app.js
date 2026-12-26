@@ -163,8 +163,9 @@ function pintar() {
     return boton(n[0].toUpperCase() + n.slice(1) + (repetido ? ' ' + m.slice(0,4) : ''), () => { mes = m; pintar() }, m === mes);
   }));
   const del = delMes(), vistos = leer(), faltan = Math.ceil((abreDe(mes) - Date.now()) / 864e5);
-  $('cuenta').textContent = (!del.length ? 'Aún no hay regalitos' : del.length === 1 ? '1 regalito' : del.length + ' regalitos')
-    + (candado && faltan > 0 ? (faltan === 1 ? ' · Se abre mañana' : ` · Se abre en ${faltan} días`) : '');
+  const dia = new Date(abreDe(mes)).getDate(), cuando = mes === mesDe(new Date()) ? 'este mes' : nombreMes(mes).split(' ')[0];
+  $('cuenta').innerHTML = `<b>${del.length ? del.length + (del.length === 1 ? ' regalito' : ' regalitos') : 'Aún no hay regalitos'}</b>` +
+    (faltan > 0 ? `${faltan === 1 ? 'Falta 1 día' : `Faltan ${faltan} días`} para abrirlo · Abre el día ${dia} de ${cuando}` : `Abierto desde el día ${dia} de ${cuando}`);
   mostrar(mes, disenos[persona+'-'+mes], del, vistos);
   $('accion').innerHTML = `<svg class="ic"><use href="#i-${persona === yo ? 'pincel' : 'carta'}"/></svg>` + (persona === yo ? 'Personalizar' : 'Dejar un regalito');
 }
@@ -255,7 +256,9 @@ $('nuevo').onsubmit = async e => {
 $('azar').onclick = () => {
   const abiertos = regalos.filter(r => r.para === yo && !cerrado(r));
   if (!abiertos.length) return avisar('Todavía no hay recuerdos abiertos');
-  abrir(abiertos[Math.floor(Math.random() * abiertos.length)]);
+  const r = abiertos[Math.floor(Math.random() * abiertos.length)];
+  persona = yo; mes = mesRegalo(r); pintar();
+  if (hay3d && mes.endsWith('-12')) vistas.escena3d.enfocar(r.id); else abrir(r);
 };
 $('ver').onclick = () => {
   let dia;
@@ -316,19 +319,20 @@ firebase.auth().onAuthStateChanged(u => {
   persona = yo === 'el' ? 'ella' : 'el'; mes = mesDe(new Date()); pintar();
   const fallo = e => avisar('No se pudieron leer los datos: ' + e.code);
   parar = db.collection('regalos').onSnapshot(s => { regalos = s.docs.map(d => ({id: d.id, ...d.data()})); pintar() }, fallo);
-  parar2 = db.col
-  
-db.collection('disenos').onSnapshot(s => { disenos = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); pintar() }, fallo);
+  parar2 = db.collection('disenos').onSnapshot(s => { disenos = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); pintar() }, fallo);
 });
 $('menu').onclick = () => $('opciones').showModal();
 $('opciones').onclick = e => { if (e.target.closest('button')) $('opciones').close() };
 
 const vistas = {};
+let mostrado;
+$('carta').addEventListener('close', () => vistas.escena3d?.soltar());
 function vista(id, solo) { return vistas[id] ||= Vista3D($(id), solo) }
 function mostrar(m, diseno, del, vistos) {
   const tres = hay3d && m.endsWith('-12');
   const nuevo = r => !cerrado(r) && r.para === yo && !vistos.includes(r.id);
   $('escena').hidden = tres; $('escena3d').hidden = !tres;
+  if (mostrado !== persona+m) { mostrado = persona+m; $(tres ? 'escena3d' : 'escena').animate([{opacity:0, transform:'scale(.93)'}, {opacity:1, transform:'none'}], {duration:550, easing:'cubic-bezier(.2,.9,.25,1)'}) }
   if (tres) return vista('escena3d').pintar(diseno, del, nuevo, abrir);
   $('escena').innerHTML = dibujar(m, diseno, del, r => cerrado(r) ? 'cerrado' : nuevo(r) ? 'nuevo' : '');
   $('escena').onclick = e => { const g = e.target.closest('[data-i]'); if (g) abrir(del[g.dataset.i]) };
@@ -352,16 +356,25 @@ const VIS = {'corazón':cora, bola:'<ellipse cy="-6" rx="11" ry="4"/>' + linea('
   redonda:aro, redondo:aro, cuadrada:cuadro, cuadrado:cuadro, rayitas:linea('M-11-3-5 3 1-3 7 3 11-1'), cereza:punto(-2,4,'#ab545f',7) + linea('M-1-3Q2-11 10-12'),
   chispas:punto(-7,-5,'#dca4ab') + punto(6,-7,'#abc0d1') + punto(1,3,'#cdae7a') + punto(-6,8,'#a3bcaa') + punto(8,6,'#ab545f')};
 document.querySelectorAll('dialog').forEach(d => {
-  const ya = d.close.bind(d), mostrarlo = d.showModal.bind(d); let t, y0 = null, dy = 0, fuera;
-  d.close = () => { if (!d.open) return; clearTimeout(t); d.classList.add('saliendo'); t = setTimeout(() => { d.classList.remove('saliendo'); ya() }, 220) };
-  d.showModal = () => { clearTimeout(t); d.classList.remove('saliendo'); if (!d.open) mostrarlo() };
+  const ya = d.close.bind(d), abrirlo = d.showModal.bind(d), hoja = d.classList.contains('hoja');
+  let anim, y0 = null, dy = 0, fuera = false;
+  const terminar = () => { anim?.cancel(); anim = null; dy = 0; d.style.translate = d.style.transition = ''; d.classList.remove('saliendo') };
+  d.close = () => {
+    if (!d.open || anim) return;
+    d.classList.add('saliendo');
+    anim = d.animate(hoja ? [{translate:`0 ${dy}px`}, {translate:'0 105%'}] : [{opacity:1, transform:'none'}, {opacity:0, transform:'translateY(36px) scale(.9)'}],
+      {duration:320, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards'});
+    anim.onfinish = () => { ya(); terminar() };
+  };
+  d.showModal = () => { if (anim) { ya(); terminar() } fuera = false; if (!d.open) abrirlo() };
   // Al tocar fuera o deslizar se conserva el borrador; editando, se descarta
   const soltar = () => { if (d.id === 'escribir' && editando) { editando = null; $('nuevo').reset() } d.close() };
   d.addEventListener('cancel', e => { e.preventDefault(); soltar() });
   d.addEventListener('pointerdown', e => { const r = d.getBoundingClientRect(); fuera = e.target === d && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) });
-  d.addEventListener('click', e => { if (fuera && e.target === d) soltar() });
+  // "fuera" se reinicia: si no, el clic que sigue a tocar un regalo cerraba la carta
+  d.addEventListener('click', e => { if (fuera && e.target === d) soltar(); fuera = false });
   d.addEventListener('touchstart', e => { y0 = d.scrollTop <= 0 && !e.target.closest('canvas,textarea,input') ? e.touches[0].clientY : null; dy = 0 }, {passive:true});
   d.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); d.style.transition = 'none'; d.style.translate = `0 ${dy}px` }, {passive:true});
-  d.addEventListener('touchend', () => { d.style.transition = d.style.translate = ''; if (y0 !== null && dy > 90) soltar(); y0 = null });
+  d.addEventListener('touchend', () => { if (y0 === null) return; y0 = null; if (dy > 90) soltar(); else { dy = 0; d.style.transition = d.style.translate = '' } });
   d.querySelectorAll('.x:not([id])').forEach(b => b.addEventListener('click', () => d.close()));
 });
