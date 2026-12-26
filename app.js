@@ -124,8 +124,8 @@ function dibujar(m, diseno, regalos = [], clase = () => '') {
 }
 const cfg = window.CONFIG;
 const nombres = {el:'Davo', ella:'Yela'};
-// Día en que se abre cada mes; si no se indica, el último día
-const apertura = {'12':25, ...cfg.apertura};
+// Calendario de apertura-bloqueo para los doce meses; las fechas viven en config.js.
+const apertura = cfg.apertura;
 const objetos = [['🫙','Frasco de deseos'],['🍫','Caja de bombones'],['🪁','Chichigua'],['🐠','Pecera'],['🌷','Jardín'],['☁️','Nube'],['🏰','Castillo'],['🌌','Cielo'],['🎂','Bizcocho'],['🎃','Calabaza'],['🍰','Bizcocho'],['🎄','Arbolito']];
 const $ = id => document.getElementById(id);
 firebase.initializeApp(cfg.firebase);
@@ -142,20 +142,50 @@ const hoy = () => { const d = new Date(); return mesDe(d) + '-' + String(d.getDa
 const largo = d => d.toLocaleDateString('es', {day:'numeric', month:'long', year:'numeric'});
 const nombreMes = m => new Date(m+'-15T12:00').toLocaleDateString('es', {month:'long', year:'numeric'});
 const mesRegalo = r => r.mes || r.fecha.slice(0,7);
-// Modo prueba: false. Para restaurar el candado: true aquí y en las reglas
-const candado = false;
-const cerrado = r => candado && Date.now() < (r.abre || 0);
-const puedeEditar = r => r.de === yo && !!r.abre && (!candado || cerrado(r));
-const puedoLeer = r => r.de === yo || !cerrado(r);
-
 function abreDe(m) {
-  const [a,n] = m.split('-').map(Number);
-  return new Date(a, n-1, apertura[m.slice(5)] || new Date(a, n, 0).getDate()).getTime();
+  const [a,n] = m.split('-').map(Number), ultimo = new Date(a,n,0).getDate();
+  const regla = apertura[m.slice(5)];
+  const dia = regla === 'fin' || regla == null ? ultimo : Math.min(ultimo, Math.max(1, Number(regla) || ultimo));
+  return new Date(a,n-1,dia).getTime();
 }
-// Pasado el día de apertura, lo nuevo va al mes siguiente
-function mesNuevo() {
-  const d = new Date(); d.setHours(0,0,0,0);
-  return d.getTime() > abreDe(mesDe(d)) ? mesDe(new Date(d.getFullYear(), d.getMonth()+1, 1)) : mesDe(d);
+// La fecha del árbol es la autoridad; así los registros antiguos también siguen el calendario anual.
+const abreRegistro = r => abreDe(mesRegalo(r));
+const cerrado = r => Date.now() < abreRegistro(r);
+const puedeEditar = r => r.de === yo && !cerrado(r);
+const puedoLeer = r => r.de === yo || !cerrado(r);
+const sumarMes = m => { const [a,n] = m.split('-').map(Number); return mesDe(new Date(a,n,1)); };
+function mesActivo(fecha = new Date()) {
+  let m = mesDe(fecha), hoy = new Date(fecha.getFullYear(),fecha.getMonth(),fecha.getDate()).getTime();
+  // Avanza todos los meses que ya llegaron a su fecha de apertura,
+  // incluso si la aplicación estuvo cerrada durante varias aperturas.
+  for (let i=0; i<24 && hoy >= abreDe(m); i++) m = sumarMes(m);
+  return m;
+}
+const mesProximo = () => sumarMes(mesActivo());
+const esProximo = m => m === mesProximo();
+const estaAbierto = m => Date.now() >= abreDe(m);
+let relojApertura;
+function programarApertura() {
+  clearTimeout(relojApertura);
+  // Guardamos el mes activo del calendario, no el mes que el usuario está viendo.
+  const activoProgramado = mesActivo(), momento = abreDe(activoProgramado);
+  relojApertura = setTimeout(() => {
+    const nuevoActivo = mesActivo();
+    if (nuevoActivo !== activoProgramado) {
+      // Solo avanzamos la vista si el usuario seguía mirando el mes que acaba
+      // de cerrarse. Si estaba recorriendo recuerdos o mirando el anticipo,
+      // respetamos su selección y nunca lo devolvemos al mes actual.
+      const estabaEnElMesQueCierra = mes === activoProgramado;
+      if (estabaEnElMesQueCierra) {
+        if ($('diseno').open) $('diseno').close();
+        if ($('escribir').open) { editando = null; $('nuevo').reset(); $('escribir').close(); }
+        mes = nuevoActivo;
+      }
+      pintar();
+      avisar('Se abrió un nuevo arbolito. Puedes seguir recorriendo tus recuerdos.');
+    }
+    programarApertura();
+  }, Math.max(100, momento-Date.now()+100));
 }
 // Los mensajes anteriores traen el texto en "regalos"; los nuevos, en "cartas"
 async function contenido(r) {
@@ -185,21 +215,34 @@ function pintar() {
   if (!yo) return;
   $('app').classList.toggle('cargando', listos.size < 2);
   if (listos.size < 2) return;
-  const meses = [...new Set([...(candado ? [mesNuevo()] : ['2026-12','2027-01','2027-02']), ...regalos.filter(r => r.para === persona).map(mesRegalo)])].sort();
-  if (!meses.includes(mes)) mes = mesDe(new Date());
+  const activo = mesActivo(), proximo = sumarMes(activo);
+  const historicos = [
+    ...regalos.filter(r => r.para === persona).map(mesRegalo),
+    ...Object.keys(disenos).filter(id => id.startsWith(persona+'-')).map(id => id.slice(persona.length+1))
+  ].filter(m => m < activo);
+  const meses = [...new Set([...historicos, activo, proximo])].sort();
+  if (!meses.includes(mes)) mes = activo;
   $('tabs').replaceChildren(...[yo, yo === 'el' ? 'ella' : 'el'].map(p => boton(p === yo ? 'Mi arbolito' : 'Arbolito de ' + nombres[p], () => { persona = p; pintar() }, p === persona)));
   $('album').replaceChildren(...meses.map(m => {
     const n = nombreMes(m).split(' ')[0], repetido = meses.filter(x => x.slice(5) === m.slice(5)).length > 1;
-    return boton(n[0].toUpperCase() + n.slice(1) + (repetido ? ' ' + m.slice(0,4) : ''), () => { mes = m; pintar() }, m === mes);
+    const b = boton(n[0].toUpperCase() + n.slice(1) + (repetido ? ' ' + m.slice(0,4) : ''), () => { mes = m; pintar() }, m === mes);
+    if (m === proximo) b.classList.add('proximo');
+    return b;
   }));
-  const del = delMes(), vistos = leer(), faltan = Math.ceil((abreDe(mes) - Date.now()) / 864e5);
-  const abre = new Date(abreDe(mes)), nm = nombreMes(mes), dato = (t,n) => `<div><span>${t}</span><b>${n}</b></div>`;
-  $('cuenta').innerHTML = dato(del.length === 1 ? 'Regalito' : 'Regalitos', del.length) +
-    (faltan > 0 ? dato(faltan === 1 ? 'Falta' : 'Faltan', faltan === 1 ? '1 día' : faltan + ' días')
-      : dato('Abierto desde', abre.getDate() + ' ' + nm[0].toUpperCase() + nm.slice(1,3)));
-  $('leerMes').hidden = !(persona === yo && del.some(puedoLeer));
-  mostrar(mes, disenos[persona+'-'+mes], del, vistos);
-  $('accion').innerHTML = `<svg class="ic"><use href="#i-${persona === yo ? 'pincel' : 'carta'}"/></svg>` + (persona === yo ? 'Personalizar' : 'Dejar un regalito');
+  const del = delMes(), vistos = leer();
+  const dato = (t,n) => `<div><span>${t}</span><b>${n}</b></div>`;
+  // Debajo del objeto solo mostramos el total de regalitos; el estado de apertura
+  // se comunica dentro de cada carta que todavía está cerrada.
+  $('cuenta').innerHTML = dato(del.length === 1 ? 'Regalito' : 'Regalitos', del.length);
+  const iconoDiario = persona === yo ? 'inbox' : 'outbox';
+  $('ver').innerHTML = `<svg class="ic"><use href="#i-${iconoDiario}"/></svg>`;
+  $('ver').setAttribute('aria-label', persona === yo ? 'Cartas recibidas' : 'Cartas enviadas');
+  mostrar(mes, disenos[persona+'-'+mes], del, vistos, mes === proximo);
+  const vistaProxima = mes === proximo, abierto = estaAbierto(mes);
+  const textoAccion = vistaProxima ? (persona === yo ? 'Próximamente' : 'Dejar un regalito')
+    : abierto ? 'Mostrar cartas de este mes' : persona === yo ? 'Personalizar' : 'Dejar un regalito';
+  const iconoAccion = abierto ? (persona === yo ? 'inbox' : 'outbox') : persona === yo ? 'pincel' : 'carta';
+  $('accion').innerHTML = `<svg class="ic"><use href="#i-${iconoAccion}"/></svg>${textoAccion}`;
 }
 const pestana = new WeakMap();
 function opciones(caja, grupos, valores, alCambiar) {
@@ -226,12 +269,13 @@ async function abrir(r, lista) {
   // Desde un regalito se recorre su mes; el recuerdo al azar va sin flechas
   serie = lista !== undefined ? lista : azarId === r.id ? null : cronologico(regalos.filter(x => x.para === r.para && mesRegalo(x) === mesRegalo(r)));
   azarId = null;
-  let c = {asunto:'Todavía cerrado', texto:'Se abre el ' + largo(new Date(r.abre || 0))};
+  const diasRestantes = Math.max(0, Math.ceil((abreRegistro(r) - Date.now()) / 864e5));
+  const espera = diasRestantes === 1 ? 'Queda 1 día' : `Quedan ${diasRestantes} días`;
+  let c = {asunto:'Todavía cerrado', texto:espera};
   if (puedoLeer(r)) try { c = await contenido(r) } catch (e) { return avisar('No se pudo abrir: ' + e.code) }
   $('cartaAsunto').textContent = c.asunto || '';
   $('cartaTexto').textContent = c.texto;
-  $('cartaPie').textContent = largo(new Date(r.fecha+'T12:00')) +
-    (cerrado(r) ? '. Se abre el ' + largo(new Date(r.abre)) : '');
+  $('cartaPie').textContent = largo(new Date(r.fecha+'T12:00'));
   $('editar').hidden = $('borrar').hidden = !puedeEditar(r);
   const n = serie ? serie.findIndex(x => x.id === r.id) : -1, varias = n >= 0 && serie.length > 1;
   $('paso').hidden = !varias; $('carta').classList.toggle('enserie', varias);
@@ -252,14 +296,41 @@ function redactar(m) {
   $('destino').textContent = editando ? 'Editar regalito' : 'Nuevo regalito';
   $('escribir').showModal();
 }
+function mostrarLista(cartas, titulo) {
+  const lista = cronologico(cartas);
+  let dia;
+  $('items').replaceChildren(...lista.slice().reverse().flatMap((r,i) => {
+    const li = document.createElement('li'), nodos = [li];
+    li.style.animationDelay = Math.min(i,8)*45 + 'ms';
+    if (r.fecha !== dia) { dia = r.fecha; const t = document.createElement('li'); t.className = 'dia'; t.textContent = largo(new Date(dia+'T12:00')); nodos.unshift(t) }
+    li.innerHTML = '<b>Cerrado</b><p></p>';
+    if (puedoLeer(r)) contenido(r).then(c => { li.firstChild.textContent = c.asunto || ''; li.lastChild.textContent = c.texto });
+    li.onclick = () => abrir(r, lista);
+    return nodos;
+  }));
+  $('listaTitulo').textContent = titulo;
+  $('lista').showModal();
+}
+function avisoProximo() {
+  avisar('Aún no se puede, príncipe o princesa. Este arbolito abrirá cuando llegue su mes.');
+}
 $('accion').onclick = () => {
-  if (persona !== yo) { editando = null; return redactar(candado ? mesNuevo() : mes) }
+  if (esProximo(mes)) return avisoProximo();
+  if (estaAbierto(mes)) {
+    // Abrir el recorrido carta por carta, desde la primera escrita hasta la última.
+    // El diario general sigue disponible desde su propio botón (inbox/outbox).
+    const cartas = cronologico(delMes().filter(puedoLeer));
+    if (!cartas.length) return avisar('Aún no hay cartas para este mes.');
+    return abrir(cartas[0], cartas);
+  }
+  if (persona !== yo) { editando = null; return redactar(mes) }
   const a = arteDe(mes), id = yo+'-'+mes, d = elegir(a.obj, disenos[id]), m = mes;
   const modelo = hay3d ? modeloDeMes(m) : null, tres = !!modelo;
   $('vistaD').hidden = tres; $('vistaD3d').hidden = !tres;
   const ver = () => tres ? vista('vistaD3d', modelo).pintar(d) : $('vistaD').innerHTML = dibujar(m, d);
   opciones($('opD'), a.obj, d, ver); ver();
   $('okD').onclick = async () => {
+    if (estaAbierto(m) || esProximo(m)) { $('diseno').close(); return avisoProximo() }
     try { await doc('disenos', id).set(d); $('diseno').close() } catch (e) { preguntar('No se pudo guardar: ' + e.code) }
   };
   $('diseno').showModal();
@@ -269,12 +340,14 @@ $('cerrar').onclick = () => $('carta').close();
 $('cancelar').onclick = limpiar;
 
 $('editar').onclick = async () => {
+  if (!puedeEditar(actual)) return avisar('Este arbolito ya está abierto y sus cartas quedaron cerradas para edición.');
   const c = await contenido(actual);
   editando = actual;
   $('asunto').value = c.asunto || ''; $('texto').value = c.texto;
   $('carta').close(); redactar(mesRegalo(actual));
 };
 $('borrar').onclick = async () => {
+  if (!puedeEditar(actual)) return avisar('Este arbolito ya está abierto. No se pueden borrar sus cartas.');
   if (!await preguntar('¿Borrar este regalito para siempre?', true)) return;
   const lote = db.batch();
   lote.delete(doc('regalos', actual.id)); lote.delete(doc('cartas', actual.id));
@@ -286,7 +359,10 @@ $('nuevo').onsubmit = async e => {
   e.preventDefault();
   const asunto = $('asunto').value.trim(), texto = $('texto').value.trim();
   if (!asunto || !texto) return;
-  const m = editando ? mesRegalo(editando) : candado ? mesNuevo() : mes;
+  const m = editando ? mesRegalo(editando) : mes;
+  if (esProximo(m)) { avisoProximo(); return }
+  if (estaAbierto(m) || (editando && !puedeEditar(editando))) { avisar('Este arbolito ya está abierto. Las cartas no se pueden modificar.'); return }
+  if (persona === yo && !editando) { avisar('Personaliza tu arbolito desde el botón principal.'); return }
   const r = editando ? {...editando, estilo: {...borrador}} : {id: Date.now()+'-'+Math.random().toString(36).slice(2,7),
     para: persona, de: yo, estilo: {...borrador}, fecha: hoy(), t: Date.now(), mes: m, abre: abreDe(m)};
   $('enviar').disabled = true;
@@ -304,20 +380,7 @@ $('azar').onclick = () => {
   persona = yo; mes = mesRegalo(r); pintar(); azarId = r.id;
   if (hay3d && modeloDeMes(mes)) vistas.escena3d.enfocar(r.id); else abrir(r);
 };
-$('ver').onclick = () => {
-  let dia;
-  $('items').replaceChildren(...deArbol().reverse().flatMap((r,i) => {
-    const li = document.createElement('li'), nodos = [li];
-    li.style.animationDelay = Math.min(i,8)*45 + 'ms';
-    if (r.fecha !== dia) { dia = r.fecha; const t = document.createElement('li'); t.className = 'dia'; t.textContent = largo(new Date(dia+'T12:00')); nodos.unshift(t) }
-    li.innerHTML = '<b>Cerrado</b><p></p>';
-    if (puedoLeer(r)) contenido(r).then(c => { li.firstChild.textContent = c.asunto || ''; li.lastChild.textContent = c.texto });
-    li.onclick = () => abrir(r, deArbol());
-    return nodos;
-  }));
-  $('listaTitulo').textContent = persona === yo ? 'Cartas recibidas' : 'Cartas enviadas';
-  $('lista').showModal();
-};
+$('ver').onclick = () => mostrarLista(deArbol(), persona === yo ? 'Cartas recibidas' : 'Cartas enviadas');
 $('salir').onclick = () => firebase.auth().signOut();
 $('exportar').onclick = async () => {
   try {
@@ -356,12 +419,13 @@ $('login').onsubmit = async e => {
 };
 firebase.auth().onAuthStateChanged(u => {
   if (parar) parar(); if (parar2) parar2();
+  clearTimeout(relojApertura);
   cache.clear(); regalos = []; disenos = {}; listos = new Set(); editando = null; $('nuevo').reset();
   document.querySelectorAll('dialog').forEach(d => d.close());
   yo = u ? (u.email === cfg.correos.ella ? 'ella' : 'el') : null;
   $('login').hidden = !!u; $('app').hidden = $('menu').hidden = !u;
-  if (!u) return;
-  persona = yo === 'el' ? 'ella' : 'el'; mes = mesDe(new Date()); pintar();
+  if (!u) { clearTimeout(relojApertura); return; }
+  persona = yo === 'el' ? 'ella' : 'el'; mes = mesActivo(); pintar(); programarApertura();
   const fallo = e => { avisar('No se pudieron leer los datos: ' + e.code); listos.add('r').add('d'); pintar() };
   parar = db.collection('regalos').onSnapshot(s => { regalos = s.docs.map(d => ({id: d.id, ...d.data()})); listos.add('r'); pintar() }, fallo);
   parar2 = db.collection('disenos').onSnapshot(s => { disenos = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); listos.add('d'); pintar() }, fallo);
@@ -379,14 +443,22 @@ function vista(id, modelo='arbol') {
   }
   return vistas[id];
 }
-function mostrar(m, diseno, del, vistos) {
+function objetoGenerico(m, del = []) {
+  const [emoji,nombre] = objetos[Number(m.slice(5))-1] || ['✦','Próximo objeto'];
+  const papeles = del.map((r,i) => `<button type="button" class="papelito" data-i="${i}" aria-label="Abrir carta ${i+1}">✉</button>`).join('');
+  return `<div class="objeto-generico"><span class="emoji">${emoji}</span><strong>${nombre}</strong>${papeles ? `<div class="papelitos">${papeles}</div>` : ''}</div>`;
+}
+function mostrar(m, diseno, del, vistos, previsualizacion = false) {
   const modelo = hay3d ? modeloDeMes(m) : null, tres = !!modelo;
   const nuevo = r => !cerrado(r) && r.para === yo && !vistos.includes(r.id);
   $('escena').hidden = tres; $('escena3d').hidden = !tres;
+  $('escena').classList.toggle('previsualizacion', previsualizacion);
+  $('escena3d').classList.toggle('previsualizacion', previsualizacion);
   if (mostrado !== persona+m) { mostrado = persona+m; $(tres ? 'escena3d' : 'escena').animate([{opacity:0, transform:'scale(.93)'}, {opacity:1, transform:'none'}], {duration:550, easing:'cubic-bezier(.2,.9,.25,1)'}) }
-  if (tres) return vista('escena3d', modelo).pintar(diseno, del, nuevo, abrir);
-  $('escena').innerHTML = dibujar(m, diseno, del, r => cerrado(r) ? 'cerrado' : nuevo(r) ? 'nuevo' : '');
-  $('escena').onclick = e => { const g = e.target.closest('[data-i]'); if (g) abrir(del[g.dataset.i]) };
+  if (tres) return vista('escena3d', modelo).pintar(diseno, previsualizacion ? [] : del, nuevo, abrir);
+  if (ARTE[m.slice(5)]) $('escena').innerHTML = dibujar(m, diseno, previsualizacion ? [] : del, r => cerrado(r) ? 'cerrado' : nuevo(r) ? 'nuevo' : '');
+  else $('escena').innerHTML = objetoGenerico(m, previsualizacion ? [] : del);
+  $('escena').onclick = e => { if (previsualizacion) return; const g = e.target.closest('[data-i]'); if (g) abrir(del[Number(g.dataset.i)]) };
 }
 
 function preguntar(texto, cancelar) {
@@ -449,7 +521,6 @@ async function pasar(d) {
 }
 $('prev').onclick = () => pasar(-1);
 $('next').onclick = () => pasar(1);
-$('leerMes').onclick = () => { const l = delMes().filter(puedoLeer); abrir(l[0], l) };
 let toque;
 $('carta').addEventListener('touchstart', e => toque = e.touches[0], {passive:true});
 $('carta').addEventListener('touchend', e => {
