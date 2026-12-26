@@ -178,8 +178,13 @@ let disenos = {}, parar2, borrador;
 const arteDe = m => ARTE[m.slice(5)] || ARTE['12'];
 const modeloDeMes = m => m.slice(5)==='12' ? 'arbol' : m.slice(5)==='01' ? 'frasco' : null;
 const delMes = () => regalos.filter(r => r.para === persona && mesRegalo(r) === mes).sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
+const cronologico = l => [...l].sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
+const deArbol = () => cronologico(regalos.filter(r => r.para === persona));
+let listos = new Set(), serie = null, azarId = null;
 function pintar() {
   if (!yo) return;
+  $('app').classList.toggle('cargando', listos.size < 2);
+  if (listos.size < 2) return;
   const meses = [...new Set([...(candado ? [mesNuevo()] : ['2026-12','2027-01','2027-02']), ...regalos.filter(r => r.para === persona).map(mesRegalo)])].sort();
   if (!meses.includes(mes)) mes = mesDe(new Date());
   $('tabs').replaceChildren(...[yo, yo === 'el' ? 'ella' : 'el'].map(p => boton(p === yo ? 'Mi arbolito' : 'Arbolito de ' + nombres[p], () => { persona = p; pintar() }, p === persona)));
@@ -188,9 +193,11 @@ function pintar() {
     return boton(n[0].toUpperCase() + n.slice(1) + (repetido ? ' ' + m.slice(0,4) : ''), () => { mes = m; pintar() }, m === mes);
   }));
   const del = delMes(), vistos = leer(), faltan = Math.ceil((abreDe(mes) - Date.now()) / 864e5);
-  const dia = new Date(abreDe(mes)).getDate(), cuando = mes === mesDe(new Date()) ? 'este mes' : nombreMes(mes).split(' ')[0];
-  $('cuenta').innerHTML = `<b>${del.length ? del.length + (del.length === 1 ? ' regalito' : ' regalitos') : 'Aún no hay regalitos'}</b>` +
-    (faltan > 0 ? `${faltan === 1 ? 'Falta 1 día' : `Faltan ${faltan} días`} para abrirlo · Abre el ${dia} de ${cuando}` : `Abierto desde el día ${dia} de ${cuando}`);
+  const abre = new Date(abreDe(mes)), nm = nombreMes(mes), dato = (n,t) => `<div><b>${n}</b><span>${t}</span></div>`;
+  $('cuenta').innerHTML = dato(del.length, del.length === 1 ? 'regalito' : 'regalitos') +
+    (faltan > 0 ? dato(faltan, faltan === 1 ? 'día falta' : 'días faltan') : '') +
+    dato(abre.getDate() + ' ' + nm[0].toUpperCase() + nm.slice(1,3), faltan > 0 ? 'se abre' : 'abierto desde');
+  $('leerMes').hidden = !(persona === yo && del.some(puedoLeer));
   mostrar(mes, disenos[persona+'-'+mes], del, vistos);
   $('accion').innerHTML = `<svg class="ic"><use href="#i-${persona === yo ? 'pincel' : 'carta'}"/></svg>` + (persona === yo ? 'Personalizar' : 'Dejar un regalito');
 }
@@ -202,11 +209,8 @@ function opciones(caja, grupos, valores, alCambiar) {
   nav.append(...grupos.map(([,t], n) => { const b = boton(t, () => { pestana.set(caja, n); otra() }, n === i); b.type = 'button'; return b }));
   for (const [n,v] of Object.entries(o)) {
     const b = boton('', () => {
-      const desplazamiento = fila.scrollLeft;
       valores[k] = n;
-      otra();
-      const nuevaFila = caja.querySelector('.fichas');
-      if (nuevaFila) nuevaFila.scrollLeft = desplazamiento;
+      for (const x of fila.children) x.setAttribute('aria-pressed', x === b);
       alCambiar();
     }, valores[k] === n);
     b.type = 'button'; b.className = 'ficha'; b.setAttribute('aria-label', n);
@@ -217,8 +221,11 @@ function opciones(caja, grupos, valores, alCambiar) {
   }
   caja.replaceChildren(nav, fila);
 }
-async function abrir(r) {
+async function abrir(r, lista) {
   actual = r;
+  // Desde un regalito se recorre su mes; el recuerdo al azar va sin flechas
+  serie = lista !== undefined ? lista : azarId === r.id ? null : cronologico(regalos.filter(x => x.para === r.para && mesRegalo(x) === mesRegalo(r)));
+  azarId = null;
   let c = {asunto:'Todavía cerrado', texto:'Se abre el ' + largo(new Date(r.abre || 0))};
   if (puedoLeer(r)) try { c = await contenido(r) } catch (e) { return avisar('No se pudo abrir: ' + e.code) }
   $('cartaAsunto').textContent = c.asunto || '';
@@ -226,6 +233,9 @@ async function abrir(r) {
   $('cartaPie').textContent = largo(new Date(r.fecha+'T12:00')) +
     (cerrado(r) ? '. Se abre el ' + largo(new Date(r.abre)) : '');
   $('editar').hidden = $('borrar').hidden = !puedeEditar(r);
+  const n = serie ? serie.findIndex(x => x.id === r.id) : -1, varias = n >= 0 && serie.length > 1;
+  $('paso').hidden = !varias; $('carta').classList.toggle('enserie', varias);
+  if (varias) { $('pos').textContent = `${n+1} de ${serie.length}`; $('prev').disabled = !n; $('next').disabled = n === serie.length-1 }
   $('carta').showModal();
   if (r.para === yo && !cerrado(r) && !leer().includes(r.id)) {
     try { localStorage.setItem('vistos-'+yo, JSON.stringify([...leer(), r.id])) } catch {}
@@ -291,18 +301,18 @@ $('azar').onclick = () => {
   const abiertos = regalos.filter(r => r.para === yo && !cerrado(r));
   if (!abiertos.length) return avisar('Todavía no hay recuerdos abiertos');
   const r = abiertos[Math.floor(Math.random() * abiertos.length)];
-  persona = yo; mes = mesRegalo(r); pintar();
+  persona = yo; mes = mesRegalo(r); pintar(); azarId = r.id;
   if (hay3d && modeloDeMes(mes)) vistas.escena3d.enfocar(r.id); else abrir(r);
 };
 $('ver').onclick = () => {
   let dia;
-  $('items').replaceChildren(...delMes().reverse().flatMap((r,i) => {
+  $('items').replaceChildren(...deArbol().reverse().flatMap((r,i) => {
     const li = document.createElement('li'), nodos = [li];
     li.style.animationDelay = Math.min(i,8)*45 + 'ms';
     if (r.fecha !== dia) { dia = r.fecha; const t = document.createElement('li'); t.className = 'dia'; t.textContent = largo(new Date(dia+'T12:00')); nodos.unshift(t) }
     li.innerHTML = '<b>Cerrado</b><p></p>';
     if (puedoLeer(r)) contenido(r).then(c => { li.firstChild.textContent = c.asunto || ''; li.lastChild.textContent = c.texto });
-    li.onclick = () => abrir(r);
+    li.onclick = () => abrir(r, deArbol());
     return nodos;
   }));
   $('listaTitulo').textContent = persona === yo ? 'Cartas recibidas' : 'Cartas enviadas';
@@ -346,15 +356,15 @@ $('login').onsubmit = async e => {
 };
 firebase.auth().onAuthStateChanged(u => {
   if (parar) parar(); if (parar2) parar2();
-  cache.clear(); regalos = []; disenos = {}; editando = null; $('nuevo').reset();
+  cache.clear(); regalos = []; disenos = {}; listos = new Set(); editando = null; $('nuevo').reset();
   document.querySelectorAll('dialog').forEach(d => d.close());
   yo = u ? (u.email === cfg.correos.ella ? 'ella' : 'el') : null;
   $('login').hidden = !!u; $('app').hidden = $('menu').hidden = !u;
   if (!u) return;
   persona = yo === 'el' ? 'ella' : 'el'; mes = mesDe(new Date()); pintar();
-  const fallo = e => avisar('No se pudieron leer los datos: ' + e.code);
-  parar = db.collection('regalos').onSnapshot(s => { regalos = s.docs.map(d => ({id: d.id, ...d.data()})); pintar() }, fallo);
-  parar2 = db.collection('disenos').onSnapshot(s => { disenos = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); pintar() }, fallo);
+  const fallo = e => { avisar('No se pudieron leer los datos: ' + e.code); listos.add('r').add('d'); pintar() };
+  parar = db.collection('regalos').onSnapshot(s => { regalos = s.docs.map(d => ({id: d.id, ...d.data()})); listos.add('r'); pintar() }, fallo);
+  parar2 = db.collection('disenos').onSnapshot(s => { disenos = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); listos.add('d'); pintar() }, fallo);
 });
 $('menu').onclick = () => $('opciones').showModal();
 $('opciones').onclick = e => { if (e.target.closest('button')) $('opciones').close() };
@@ -429,3 +439,20 @@ document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('touchend', () => { if (y0 === null) return; y0 = null; if (dy > 90) soltar(); else { dy = 0; d.style.transition = d.style.translate = '' } });
   d.querySelectorAll('.x:not([id])').forEach(b => b.addEventListener('click', () => d.close()));
 });
+
+async function pasar(d) {
+  const r = serie && serie[serie.findIndex(x => x.id === actual.id) + d];
+  if (!r) return;
+  await abrir(r, serie);
+  $('cartaTexto').scrollTop = 0;
+  for (const id of ['cartaPie','cartaAsunto','cartaTexto']) $(id).animate([{opacity:0, translate:`${d*28}px 0`}, {opacity:1, translate:'0 0'}], {duration:300, easing:'cubic-bezier(.2,.9,.25,1)'});
+}
+$('prev').onclick = () => pasar(-1);
+$('next').onclick = () => pasar(1);
+$('leerMes').onclick = () => { const l = delMes().filter(puedoLeer); abrir(l[0], l) };
+let toque;
+$('carta').addEventListener('touchstart', e => toque = e.touches[0], {passive:true});
+$('carta').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - toque.clientX, dy = e.changedTouches[0].clientY - toque.clientY;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.5) pasar(dx < 0 ? 1 : -1);
+}, {passive:true});
