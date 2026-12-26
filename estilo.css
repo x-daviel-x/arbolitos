@@ -72,4 +72,14 @@ button,#cuenta,#cartaPie,#items li.dia{font-family:Jost,system-ui,sans-serif}but
 #leerMes{min-height:38px;padding:0 18px;border:1px solid var(--linea);border-radius:99px;background:#fffaf5;color:var(--acento);font-size:13px}
 #paso{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font:400 .75rem Jost,sans-serif;color:var(--tenue)}
 #paso button{min-height:40px;padding:0 14px;border:1px solid var(--linea);border-radius:99px;background:#fffaf5;font-size:13px}#paso button:disabled{opacity:.35;pointer-events:none}
-#carta.enserie #cartaTexto{height:34dvh;overflow-y:auto}
+#carta.enserie #cartaTexto{min-height:64px;max-height:46dvh;overflow-y:auto;margin:14px 0 16px}#carta .par{margin-top:8px}#carta #paso{margin-top:6px}
+/* Pantalla en columna: el arbolito ocupa todo el aire libre y lo demás queda abajo */
+main{display:flex;flex-direction:column;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+.entrada{width:100%}
+#app{display:flex;flex-direction:column;flex:1}#app>nav{flex:none}
+#escena3d{position:relative;flex:1 1 0;height:auto;min-height:260px}#escena3d canvas{position:absolute;inset:0}
+#escena{flex:1 1 0;min-height:260px;display:flex;align-items:center;justify-content:center}#escena svg{max-height:100%}
+#barra{position:static;flex-direction:column;align-items:center;gap:8px;padding:0 0 12px;background:none}
+.botones{display:flex;justify-content:center;gap:16px;width:100%}
+#cuenta{margin:0}#cuenta b{font-size:1.45rem}
+#leerMes{min-height:34px;margin-bottom:2px}
