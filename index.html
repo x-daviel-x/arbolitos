@@ -22,7 +22,7 @@
 </main>
 <input id="archivo" type="file" accept=".json" hidden>
 <dialog id="opciones" class="hoja"><div class="cab"><h3 >Opciones</h3><button type="button" class="x"  aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div><button id="exportar" class="fila"><svg class="ic"><use href="#i-bajar"/></svg>Descargar respaldo</button><button id="importar" class="fila"><svg class="ic"><use href="#i-subir"/></svg>Importar respaldo</button><button id="salir" class="fila"><svg class="ic"><use href="#i-salir"/></svg>Cerrar sesión</button></dialog>
-<dialog id="lista" class="hoja"><div class="cab"><h3 >Cartas</h3><button type="button" class="x"  aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div><ul id="items"></ul></dialog>
+<dialog id="lista" class="hoja"><div class="cab"><h3 id="listaTitulo">Cartas</h3><button type="button" class="x"  aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div><ul id="items"></ul></dialog>
 <dialog id="diseno" class="hoja"><div class="cab"><h3 >Personalizar</h3><button type="button" class="x" id="noD" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div><div id="vistaD"></div><div id="vistaD3d" hidden></div><div id="opD"></div><button id="okD" class="principal">Guardar</button></dialog>
 <dialog id="escribir" class="hoja"><form id="nuevo"><div class="cab"><h3 id="destino"></h3><button type="button" class="x" id="cancelar" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div><div id="vistaR"></div><div id="vistaR3d" hidden></div><div id="opR"></div>
 <input id="asunto" maxlength="80" placeholder="Asunto" required><textarea id="texto" rows="4" maxlength="500" placeholder="Escribe tu mensajito" required></textarea>
@@ -33,7 +33,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="arte3d.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="arte3d.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
