@@ -5,27 +5,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Arbolitos</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <div id="lluvia" aria-hidden="true"><i style="left:4%;animation-delay:-0s"></i><i style="left:17%;animation-delay:-5s"></i><i style="left:30%;animation-delay:-10s"></i><i style="left:43%;animation-delay:-15s"></i><i style="left:56%;animation-delay:-4s"></i><i style="left:69%;animation-delay:-9s"></i><i style="left:82%;animation-delay:-14s"></i><i style="left:95%;animation-delay:-3s"></i></div>
-<main>
-<header><h1>Arbolitos</h1><button id="menu" aria-label="Menú" hidden>⋯</button></header>
+<svg width="0" height="0" style="position:absolute"><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-diario" viewBox="0 0 24 24"><path d="M5 5a2 2 0 012-2h12v18H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9 7h6"/></symbol><symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14"/></symbol><symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></symbol><symbol id="i-salir" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M9 8l-4 4 4 4M5 12h10"/></symbol><symbol id="i-carta" viewBox="0 0 24 24"><path d="M3 6h18v13H3zM3 7l9 7 9-7"/></symbol><symbol id="i-mas" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol><symbol id="i-pincel" viewBox="0 0 24 24"><path d="M4 20c4 0 6-1 6-4a3 3 0 00-6 1zM9 13 19 3l2 2-10 10"/></symbol><symbol id="i-corazon" viewBox="0 0 24 24"><path d="M12 20S3 14.5 3 8.5C3 4 9 3 12 7c3-4 9-3 9 1.5C21 14.5 12 20 12 20z"/></symbol></svg><main>
+<header><h1>Arbolitos</h1><button id="menu" class="x" aria-label="Menú" hidden><svg class="ic"><use href="#i-mas"/></svg></button></header>
 <p id="aviso" role="status"></p>
-<form id="login" class="tarjeta" hidden><select id="quien" aria-label="Quién eres"></select><input id="clave" type="password" placeholder="Tu clave" required autocomplete="current-password"><button class="principal">Entrar</button></form>
+<form id="login" class="entrada" hidden><div class="sello"></div><select id="quien" aria-label="Quién eres"></select><input id="clave" type="password" placeholder="Tu clave" required autocomplete="current-password"><button class="principal">Entrar</button></form>
 <div id="app" hidden><nav id="tabs"></nav><nav id="album" aria-label="Álbum"></nav>
-<section class="tarjeta"><div id="escena"></div><div id="escena3d" hidden></div><small id="cuenta"></small></section>
-<div id="barra"><button id="azar">Un recuerdo</button><button id="accion" class="principal"></button></div></div>
+<div id="escena"></div><div id="escena3d" hidden></div><small id="cuenta"></small>
+<div id="barra"><button id="ver" class="redondo" aria-label="Cartas"><svg class="ic"><use href="#i-diario"/></svg></button><button id="accion" class="principal"></button><button id="azar" class="redondo" aria-label="Un recuerdo"><svg class="ic"><use href="#i-corazon"/></svg></button></div></div>
 </main>
 <input id="archivo" type="file" accept=".json" hidden>
-<dialog id="opciones" class="hoja"><button id="ver">Ver como lista</button><button id="exportar">Descargar respaldo</button><button id="importar">Importar respaldo</button><button id="salir">Cerrar sesión</button><form method="dialog"><button>Cerrar</button></form></dialog>
-<dialog id="lista" class="hoja"><ul id="items"></ul><form method="dialog"><button>Cerrar</button></form></dialog>
-<dialog id="diseno" class="hoja"><h3>Personalizar</h3><div id="vistaD" class="vista"></div><div id="vistaD3d" class="vista" hidden></div><div id="opD"></div><div class="par"><button id="noD">Cancelar</button><button id="okD" class="principal">Guardar</button></div></dialog>
-<dialog id="escribir" class="hoja"><form id="nuevo"><h3 id="destino"></h3><div id="vistaR" class="vista"></div><div id="vistaR3d" class="vista" hidden></div><div id="opR"></div>
-<input id="asunto" maxlength="80" placeholder="Asunto" required><textarea id="texto" rows="3" maxlength="500" placeholder="Escribe tu mensajito" required></textarea>
-<div class="par"><button type="button" id="cancelar">Cancelar</button><button class="principal" id="enviar">Enviar</button></div></form></dialog>
-<dialog id="carta"><h3 id="cartaAsunto"></h3><p id="cartaTexto"></p><small id="cartaPie"></small><div class="par"><button id="editar">Editar</button><button id="borrar">Borrar</button><button id="cerrar">Cerrar</button></div></dialog>
+<dialog id="opciones" class="hoja"><div class="cab"><h3 >Opciones</h3><button type="button" class="x"  aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div><button id="exportar" class="fila"><svg class="ic"><use href="#i-bajar"/></svg>Descargar respaldo</button><button id="importar" class="fila"><svg class="ic"><use href="#i-subir"/></svg>Importar respaldo</button><button id="salir" class="fila"><svg class="ic"><use href="#i-salir"/></svg>Cerrar sesión</button></dialog>
+<dialog id="lista" class="hoja"><div class="cab"><h3 >Cartas</h3><button type="button" class="x"  aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div><ul id="items"></ul></dialog>
+<dialog id="diseno" class="hoja"><div class="cab"><h3 >Personalizar</h3><button type="button" class="x" id="noD" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div><div id="vistaD"></div><div id="vistaD3d" hidden></div><div id="opD"></div><button id="okD" class="principal">Guardar</button></dialog>
+<dialog id="escribir" class="hoja"><form id="nuevo"><div class="cab"><h3 id="destino"></h3><button type="button" class="x" id="cancelar" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div><div id="vistaR"></div><div id="vistaR3d" hidden></div><div id="opR"></div>
+<input id="asunto" maxlength="80" placeholder="Asunto" required><textarea id="texto" rows="4" maxlength="500" placeholder="Escribe tu mensajito" required></textarea>
+<button class="principal" id="enviar"><svg class="ic"><use href="#i-carta"/></svg>Enviar</button></form></dialog>
+<dialog id="carta"><button type="button" class="x" id="cerrar" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button><small id="cartaPie"></small><h3 id="cartaAsunto"></h3><p id="cartaTexto"></p><div class="par"><button id="editar">Editar</button><button id="borrar">Borrar</button></div></dialog>
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
