@@ -28,7 +28,7 @@ dialog.hoja{margin:auto auto 0;width:100%;max-width:460px;max-height:92dvh;borde
 .hoja::before{content:"";display:block;width:40px;height:4px;margin:4px auto;border-radius:4px;background:var(--linea)}
 dialog[open]{animation:sube .45s var(--suave)}dialog::backdrop{background:#3b252860;backdrop-filter:blur(3px);animation:aparece .35s}
 #carta[open]{animation:despliega .55s var(--suave)}
-dialog.saliendo[open]{animation:sale .23s ease-in forwards}dialog.saliendo::backdrop{opacity:0;transition:opacity .23s}
+dialog.saliendo::backdrop{animation:desvanece .32s forwards}@keyframes desvanece{to{opacity:0}}
 #carta{background-image:var(--grano),repeating-linear-gradient(#0000 0 31px,#a96b7316 31px 32px)}
 #carta .x{position:absolute;top:8px;right:8px}
 #cartaPie{display:block;margin:12px 0 2px;color:var(--tenue);font-size:.8rem;letter-spacing:.18em;text-transform:uppercase}
@@ -54,3 +54,10 @@ dialog.saliendo[open]{animation:sale .23s ease-in forwards}dialog.saliendo::back
 @keyframes entra{from{opacity:0;transform:translateY(16px)}}@keyframes aparece{from{opacity:0}}@keyframes titila{50%{opacity:.4}}
 @keyframes cae{to{transform:translate(30px,105vh) rotate(300deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+h1,h3,#cartaAsunto{font-family:Parisienne,cursive;font-style:normal;font-weight:400}h1{font-size:2.3rem}h3{font-size:1.9rem}#cartaAsunto{font-size:2.1rem;margin:4px 0}
+button,#cuenta,#cartaPie,#items li.dia{font-family:Jost,system-ui,sans-serif}button{font-size:15px;font-weight:500}
+#album{gap:8px;margin:12px 0 0}#album button{border:1px solid var(--linea);border-radius:99px;min-height:36px;padding:0 16px;font-size:.75rem}
+#album [aria-pressed=true]{background:var(--acento);border-color:var(--acento);color:#fff8f3;box-shadow:0 6px 14px #8c4a5540;transform:scale(1.07)}
+#cuenta{font-style:normal;font-size:.82rem;line-height:1.6}#cuenta b{display:block;font:italic 600 1.3rem 'Cormorant Garamond',serif;color:var(--tinta)}
+#escena3d{height:61dvh}
+#menu{color:var(--tinta)}#menu .ic{width:28px;height:28px;stroke-width:3}.x:focus{outline:none}
