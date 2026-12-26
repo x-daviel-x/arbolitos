@@ -86,10 +86,8 @@ function arbol3d(mundo, diseno, luces) {
   const d = elegir(ARTE['12'].obj, diseno), tono = new THREE.Color(PAL[d.color]), blanco = new THREE.Color('#fff');
   const oro = '#dcc08a', crema = '#fff6ef', rosa = '#d98a98', detalle = d.color === 'rosa' ? crema : rosa;
   const brillo = {shininess:100, specular:0x999999}, cuenta = esfera(.032), TAU = Math.PI*2;
-  // Base floral original: blonda con ondulaciones suaves.
-  const blonda = cil(2.5,2.5,.1,180), v = blonda.attributes.position;
-  for (let k = 0; k < v.count; k++) { const x = v.getX(k), z = v.getZ(k), o = 1 + .035*Math.pow(Math.abs(Math.sin(Math.atan2(z,x)*18)), .55); v.setX(k, x*o); v.setZ(k, z*o) }
-  pieza(mundo, blonda, '#fcecea', 0, .12);
+  // Base circular
+  pieza(mundo, cil(2.5,2.5,.1,120), '#fcecea', 0, .12);
   pieza(mundo, cil(2.34,2.4,.18,90), '#e3b7bb', 0, -.02);
   pieza(mundo, new THREE.TorusGeometry(2.39,.03,8,120), crema, 0, 0).rotation.x = Math.PI/2;
   pieza(mundo, cil(.17,.23,.55), '#b28d80', 0, .45);
