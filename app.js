@@ -51,22 +51,28 @@ const ARTE = {
       + circ(-5,-4,2.5,'#fff9') + (e.lazo === 'sin' ? '' : mono(0,-11,.6,PAL[e.lazo]));
   }},
 '01': {
-  obj: [['vidrio','Vidrio',col('cielo','rosa','menta','lila')], ['tapa','Tapa',col('chocolate','rosa','dorado','lila')],
+  obj: [['vidrio','Vidrio',{cielo:'#55b9d0', rosa:'#e87598', menta:'#5ec49c', lila:'#a18ae2'}], ['tapa','Tapa',{chocolate:'#89513f', rosa:'#e18191', dorado:'#e0ad43', lila:'#9675ca'}],
     ['etiqueta','Etiqueta',{carta:'Carta', luna:'Luna', flor:'Flor', brillos:'Destello'}]],
-  regalo: [['color','Papel',col('dorado','rosa','cielo','menta','lila')], ['estampado','Estampado',nom('liso puntitos rayas corazón')],
-    ['brillo','Brillo',nom('suave halo chispa')]],
+  regalo: [['color','Color',{dorado:'#efb82f', rosa:'#ed6f98', cielo:'#3daedb', menta:'#45bd8e', lila:'#9870df'}], ['estampado','Estampado',nom('liso puntitos rayas corazón')],
+    ['brillo','Brillo',nom('suave halo chispa destellos')]],
   zona: () => ({y0:135, y1:315, ancho: () => 210, abajo:true}),
   fondo(d) {
-    const v = PAL[d.vidrio];
-    return `<path fill="${v}" fill-opacity=".3" stroke="${v}" stroke-width="7" d="M105 75V92C105 112 35 108 35 150V300Q35 337 70 337H230Q265 337 265 300V150C265 108 195 112 195 92V75Z"/>
-    <rect x="92" y="46" width="116" height="32" rx="10" fill="${PAL[d.tapa]}"/><path d="M52 165V290" stroke="#fff9" stroke-width="8" stroke-linecap="round"/>
-    <path d="M192 88 232 112" stroke="#8a5a3c" stroke-width="2"/><rect x="218" y="106" width="44" height="36" rx="9" fill="#fff8ee" stroke="${v}"/><g transform="translate(240 125)">${ICONO[d.etiqueta]}</g>`;
+    const paletaVidrio = ARTE['01'].obj[0][2], paletaTapa = ARTE['01'].obj[1][2];
+    const v = paletaVidrio[d.vidrio] || PAL[d.vidrio], tapa = paletaTapa[d.tapa] || PAL[d.tapa];
+    return `<path fill="${v}" fill-opacity=".36" stroke="${v}" stroke-width="7" d="M105 75V92C105 112 35 108 35 150V300Q35 337 70 337H230Q265 337 265 300V150C265 108 195 112 195 92V75Z"/>
+    <rect x="92" y="46" width="116" height="32" rx="10" fill="${tapa}"/><path d="M52 165V290" stroke="#fff" stroke-opacity=".85" stroke-width="8" stroke-linecap="round"/>
+    <path d="M150 48V35" stroke="#cdae7a" stroke-width="2.5"/><path d="M192 88 232 112" stroke="#8a5a3c" stroke-width="2"/><rect x="218" y="106" width="44" height="36" rx="9" fill="#fff8ee" stroke="${v}"/><g transform="translate(240 125)">${ICONO[d.etiqueta]}</g>`;
   },
   dibujo(e) {
-    const c = PAL[e.color];
+    const paleta = ARTE['01'].regalo[0][2], c = paleta[e.color] || PAL[e.color];
     const deco = {liso:'', puntitos: [[-4,0],[4,0],[0,6],[0,-5]].map(([x,y]) => circ(x,y,1.7,'#fff')).join(''),
       rayas:'<path d="M-7-2H7M-5 3H5" stroke="#fff" stroke-width="2"/>', corazón:`<g transform="scale(.38)">${corazon('#fff')}</g>`}[e.estampado];
-    return (e.brillo === 'halo' ? circ(0,0,18,c,'opacity=".35"') : '') + estrella(c) + deco + (e.brillo === 'chispa' ? '<path fill="#fff" stroke="#cdae7a" d="M9-16Q10-11 15-10 10-9 9-4 8-9 3-10 8-11 9-16Z"/>' : '');
+    const brillo = e.brillo === 'chispa'
+      ? '<path fill="#fff" stroke="#cdae7a" d="M9-16Q10-11 15-10 10-9 9-4 8-9 3-10 8-11 9-16Z"/>'
+      : e.brillo === 'destellos'
+        ? '<g fill="#fff6d8" stroke="#cdae7a" stroke-width=".7"><path d="M0-21Q1-16 6-15 1-14 0-9-1-14-6-15-1-16 0-21Z"/><path d="M19 2Q20 6 24 7 20 8 19 12 18 8 14 7 18 6 19 2Z"/><path d="M-18 7Q-17 11-13 12-17 13-18 17-19 13-23 12-19 11-18 7Z"/></g>'
+        : '';
+    return (e.brillo === 'halo' ? circ(0,0,18,'#fff1bc','opacity=".55"') : '') + estrella(c) + deco + brillo;
   }},
 '02': {
   obj: [['forma','Forma',nom('corazón redonda cuadrada')], ['color','Color',col('rojo','rosa','chocolate','lila','menta')],
@@ -363,7 +369,7 @@ const VIS = {'corazón':cora, bola:'<ellipse cy="-6" rx="11" ry="4"/>' + linea('
   campana:'<rect x="-7" y="-13" width="14" height="26" rx="3"/>' + linea('M0-13V13M-7-6H7'), liso:aro, rayas:aro + linea('M-10 4 4-10M-4 10 10-4M-9-6-6-9M6 9 9 6'),
   lunares:aro + tres(), puntitos:aro + tres(), corazones:aro + `<g transform="scale(.5)">${cora}</g>`, sin:nada, ninguna:nada, nada,
   doradas:tres('#cdae7a','#cdae7a','#cdae7a'), perlas:tres('#fff','#fff','#fff'), confeti:tres('#dca4ab','#a3bcaa','#abc0d1'),
-  suave:punto(0,0,'currentColor',6), halo:aro + punto(0,0,'currentColor',5), chispa:linea('M0-12Q2-2 12 0 2 2 0 12-2 2-12 0-2-2 0-12Z'),
+  suave:punto(0,0,'currentColor',6), halo:aro + punto(0,0,'currentColor',5), chispa:linea('M0-12Q2-2 12 0 2 2 0 12-2 2-12 0-2-2 0-12Z'), destellos:linea('M0-13Q2-3 10 0 2 3 0 13-2 3-10 0-2-3 0-13Z') + punto(10,-9,'currentColor',2) + punto(-10,8,'currentColor',2),
   redonda:aro, redondo:aro, cuadrada:cuadro, cuadrado:cuadro, rayitas:linea('M-11-3-5 3 1-3 7 3 11-1'), cereza:punto(-2,4,'#ab545f',7) + linea('M-1-3Q2-11 10-12'),
   chispas:punto(-7,-5,'#dca4ab') + punto(6,-7,'#abc0d1') + punto(1,3,'#cdae7a') + punto(-6,8,'#a3bcaa') + punto(8,6,'#ab545f')};
 document.querySelectorAll('dialog').forEach(d => {
