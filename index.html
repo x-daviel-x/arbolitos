@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Arbolitos</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,600&family=Parisienne&family=Jost:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=10">
+<link rel="stylesheet" href="estilo.css?v=16">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icono-180.png"><link rel="icon" href="icono-180.png">
 <meta name="theme-color" content="#fbf6f1"><meta name="apple-mobile-web-app-title" content="Arbolitos">
 </head>
@@ -17,7 +17,7 @@
 <p id="aviso" role="status"></p>
 <form id="login" class="entrada" hidden><div class="sello"></div><select id="quien" aria-label="Quién eres"></select><input id="clave" type="password" placeholder="Tu clave" required autocomplete="current-password"><button class="principal">Entrar</button></form>
 <div id="app" hidden><nav id="tabs"></nav><nav id="album" aria-label="Álbum"></nav>
-<div id="escena"></div><div id="escena3d" hidden></div><small id="cuenta"></small>
+<div id="escena"></div><div id="escena3d" hidden></div><div id="cuenta"></div><button id="leerMes" hidden><svg class="ic"><use href="#i-carta"/></svg>Mostrar cartas de este mes</button>
 <div id="barra"><button id="ver" class="redondo" aria-label="Cartas"><svg class="ic"><use href="#i-diario"/></svg></button><button id="accion" class="principal"></button><button id="azar" class="redondo" aria-label="Un recuerdo"><svg class="ic"><use href="#i-corazon"/></svg></button></div></div>
 </main>
 <input id="archivo" type="file" accept=".json" hidden>
@@ -27,13 +27,13 @@
 <dialog id="escribir" class="hoja"><form id="nuevo"><div class="cab"><h3 id="destino"></h3><button type="button" class="x" id="cancelar" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div><div id="vistaR"></div><div id="vistaR3d" hidden></div><div id="opR"></div>
 <input id="asunto" maxlength="80" placeholder="Asunto" required><textarea id="texto" rows="4" maxlength="500" placeholder="Escribe tu mensajito" required></textarea>
 <button class="principal" id="enviar"><svg class="ic"><use href="#i-carta"/></svg>Enviar</button></form></dialog>
-<dialog id="carta"><button type="button" class="x" id="cerrar" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button><small id="cartaPie"></small><h3 id="cartaAsunto"></h3><p id="cartaTexto"></p><div class="par"><button id="editar">Editar</button><button id="borrar">Borrar</button></div></dialog>
+<dialog id="carta"><button type="button" class="x" id="cerrar" aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button><small id="cartaPie"></small><h3 id="cartaAsunto"></h3><p id="cartaTexto"></p><div id="paso" hidden><button type="button" id="prev">‹ Anterior</button><span id="pos"></span><button type="button" id="next">Siguiente ›</button></div><div class="par"><button id="editar">Editar</button><button id="borrar">Borrar</button></div></dialog>
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="arte3d.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="arte3d.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
