@@ -1,8 +1,8 @@
 window.CONFIG = {
   nombres: { el: 'Él', ella: 'Ella' },
+  apertura: { '09': 25, '11': 27 },
   correos: { el: 'el@nosotros.example', ella: 'ella@nosotros.example' },
-  // Con null funciona en modo prueba. Luego pega aquí tu configuración de Firebase.
-  firebase: {apertura: { '09': 25, '11': 27 },
+  firebase: {
   apiKey: "AIzaSyDV06d1IHIKn43AUV8Sr2EWCfi_EDF-tdA",
   authDomain: "arbolitos-e2c31.firebaseapp.com",
   projectId: "arbolitos-e2c31",
