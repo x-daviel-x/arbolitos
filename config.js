@@ -1,6 +1,11 @@
 window.CONFIG = {
   nombres: { el: 'Él', ella: 'Ella' },
-  apertura: { '09': 25, '11': 27 },
+  // Cada mes se cierra y abre el siguiente en esta fecha.
+  // 'fin' usa el último día del mes (incluye correctamente los años bisiestos).
+  apertura: {
+    '01': 31, '02': 'fin', '03': 31, '04': 30, '05': 31, '06': 30,
+    '07': 31, '08': 31, '09': 25, '10': 31, '11': 27, '12': 25
+  },
   correos: { el: 'el@nosotros.example', ella: 'ella@nosotros.example' },
   firebase: {
   apiKey: "AIzaSyDV06d1IHIKn43AUV8Sr2EWCfi_EDF-tdA",
