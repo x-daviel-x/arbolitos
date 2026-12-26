@@ -1,200 +1,367 @@
-// Arbolito 3D (Three.js r149)
-const hay3d = (() => { try { return !!window.THREE && !!document.createElement('canvas').getContext('webgl') } catch { return false } })();
-const pieza = (padre, geo, color, x=0, y=0, z=0, extra) => {
-  const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({color, shininess:45, specular:0x333333, ...extra}));
-  m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; padre.add(m); return m;
+const PAL = {rosa:'#dca4ab', rojo:'#ab545f', lila:'#b5a6c2', menta:'#a3bcaa', cielo:'#abc0d1', dorado:'#cdae7a', nieve:'#ddd7d4', bosque:'#587564', chocolate:'#8f6a5a'};
+const CHOC = {leche:'#a87b60', amargo:'#5f4035', blanco:'#efe2c8', fresa:'#d99ea5'};
+const col = (...k) => Object.fromEntries(k.map(n => [n, PAL[n]]));
+const nom = s => Object.fromEntries(s.split(' ').map(n => [n, n]));
+const elegir = (grupos, d) => Object.fromEntries(grupos.map(([k,,o]) => [k, d?.[k] in o ? d[k] : Object.keys(o)[0]]));
+const circ = (x,y,r,f,extra='') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${extra}/>`;
+const corazon = c => `<path fill="${c}" d="M0 13C-22-2-11-18 0-7 11-18 22-2 0 13Z"/>`;
+const estrella = c => `<path fill="${c}" stroke="${c}" stroke-width="4" stroke-linejoin="round" d="M0-13 4-4 13-3 6 3 8 12 0 7-8 12-6 3-13-3-4-4Z"/>`;
+const mono = (x,y,s,c) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}" stroke="#0000001a"><path d="M-1 1-10 16-3 13 0 3 3 13 10 16 1 1Z"/><path d="M0 0C-9-11-20-8-17 1S-6 8 0 0C6 8 14 10 17 1S9-11 0 0Z"/>${circ(0,0,4,c)}</g>`;
+
+const ICONO = {
+  estrella: estrella('#cdae7a'), moño: mono(0,0,1.1,'#ab545f'), corazón: corazon('#ab545f'),
+  corona: '<path fill="#cdae7a" d="M-14 10-16-9-7-1 0-13 7-1 16-9 14 10Z"/>',
+  gatito: '<path fill="#fffdfc" stroke="#8f6a5a" stroke-width="1.5" d="M-13 2V-13L-5-8H5L13-13V2C13 16-13 16-13 2Z"/>' + circ(-5,1,1.6,'#4b3a3d') + circ(5,1,1.6,'#4b3a3d') + '<path d="M-2 6Q0 8 2 6" fill="none" stroke="#4b3a3d"/>',
+  carta: '<rect x="-12" y="-8" width="24" height="17" rx="3" fill="#fff" stroke="#a96b73" stroke-width="1.5"/><path d="M-12-6 0 3 12-6" fill="none" stroke="#a96b73" stroke-width="1.5"/>',
+  luna: '<path fill="#cdae7a" d="M4-12A12 12 0 1 0 12 6 10 10 0 0 1 4-12Z"/>',
+  flor: [0,1,2,3,4].map(i => circ(Math.cos(i*1.257)*7, Math.sin(i*1.257)*7, 5.5, '#dca4ab')).join('') + circ(0,0,4,'#cdae7a'),
+  brillos: '<path fill="#cdae7a" d="M0-13Q2-2 13 0 2 2 0 13-2 2-13 0-2-2 0-13Z"/>'
 };
-const esfera = r => new THREE.SphereGeometry(r, 16, 12);
-const cil = (a,b,h,n=40,abierto=false) => new THREE.CylinderGeometry(a,b,h,n,1,abierto);
-const cubo = (x,y,z) => new THREE.BoxGeometry(x,y,z);
-function extruir(tipo, s, prof) {
-  const f = new THREE.Shape();
-  if (tipo === 'corazón') { f.moveTo(0,-1); f.bezierCurveTo(-1.5,0,-1,1.25,0,.45); f.bezierCurveTo(1,1.25,1.5,0,0,-1) }
-  else for (let i = 0; i < 10; i++) { const a = Math.PI/2 + i*Math.PI/5, r = i%2 ? .5 : 1; f[i ? 'lineTo' : 'moveTo'](Math.cos(a)*r, Math.sin(a)*r) }
-  const g = new THREE.ExtrudeGeometry(f, {depth:prof/s, bevelSize:.08, bevelThickness:.08, bevelSegments:3});
-  g.center(); g.scale(s,s,s); return g;
-}
-function lazo3d(padre, color, y, s, colas = .18) {
-  const g = new THREE.Group(); g.position.y = y; g.scale.setScalar(s); padre.add(g);
-  for (const d of [-1,1]) {
-    const aro = pieza(g, new THREE.TorusGeometry(.085,.024,10,28), color, d*.092, .035); aro.scale.set(1.2,.68,1.4); aro.rotation.z = d*.38;
-    pieza(g, cubo(.036,colas,.014), color, d*.055, -colas/2, .03).rotation.z = d*.5;
-  }
-  pieza(g, esfera(.033), color);
-  return g;
-}
-function redondeada(w,h,r) {
-  const f = new THREE.Shape(), x = w/2-r, P = Math.PI/2;
-  [[x,x],[-x,x],[-x,-x],[x,-x]].forEach(([a,b],k) => f.absarc(a,b,r,k*P,(k+1)*P));
-  const g = new THREE.ExtrudeGeometry(f, {depth:h-.04, bevelSize:.02, bevelOffset:-.02, bevelThickness:.02, bevelSegments:3, curveSegments:8});
-  g.rotateX(-P); g.center(); return g;
-}
-const texturas = {};
-function papel(color, tipo) {
-  if (tipo === 'liso') return null;
-  return texturas[color+tipo] ||= (() => {
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0,0,64,64);
-    x.fillStyle = x.strokeStyle = '#ffffffc0'; x.lineWidth = 10; x.font = '24px serif'; x.textAlign = 'center';
-    if (tipo === 'rayas') for (let k = -64; k < 128; k += 32) { x.beginPath(); x.moveTo(k,0); x.lineTo(k+64,64); x.stroke() }
-    else for (const [a,b] of [[16,16],[48,48]]) if (tipo === 'lunares') { x.beginPath(); x.arc(a,b,6,0,7); x.fill() } else x.fillText('♥',a,b+8);
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5,5); return t;
-  })();
-}
-function regalo3d(estilo, i = 0) {
-  const e = elegir(ARTE['12'].regalo, estilo), g = new THREE.Group(), tapa = new THREE.Group();
-  if (!estilo?.papel) e.papel = ['liso','lunares','rayas','liso','corazones'][i%5];
-  const c = PAL[e.color], claro = '#' + new THREE.Color(c).lerp(new THREE.Color('#fff'), .22).getHexString(), corazon = e.forma === 'corazón';
-  const [w,h] = e.forma === 'campana' ? [.27,.45] : e.forma === 'bola' ? [.41,.25] : [.36,.27];
-  const plano = (s,p) => { const x = extruir('corazón', s, p), uv = x.attributes.uv; x.rotateX(-Math.PI/2); for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k)*s, uv.getY(k)*s); return x };
-  const piel = (padre, geo, base, y) => { const map = papel(base, e.papel); pieza(padre, geo, map ? '#ffffff' : base, 0, y, 0, map ? {map} : {}) };
-  piel(g, corazon ? plano(.21,.21) : redondeada(w, h, e.forma === 'bola' ? w/2-.001 : .045), c, h/2);
-  tapa.position.y = h; g.add(tapa);
-  piel(tapa, corazon ? plano(.226,.045) : redondeada(w+.035, .075, e.forma === 'bola' ? w/2+.016 : .045), claro, .02);
-  if (e.lazo !== 'sin') {
-    const lc = PAL[e.lazo], a = corazon ? .37 : w;
-    pieza(g, cubo(.042,h,a+.008), lc, 0, h/2); pieza(tapa, cubo(.042,.084,a+.042), lc, 0, .02);
-    if (!corazon) { pieza(g, cubo(w+.008,h,.042), lc, 0, h/2); pieza(tapa, cubo(w+.042,.082,.042), lc, 0, .02) }
-    lazo3d(tapa, lc, .085, .95, .12).rotation.x = -.7;
-  }
-  g.userData.alto = h+.06;
-  return g;
-}
-const CAPAS = [[1.4,.55],[1.17,1.05],[.94,1.54],[.71,2.02],[.48,2.48]];
-const PERFIL = [[0,.14],[.82,0],[.98,.03],[1,.1],[.9,.22],[.66,.36],[.4,.52],[.22,.68],[.02,.84]];
-const radioEn = y => Math.max(...CAPAS.map(([R,b]) => {
-  for (let k = 2; k < PERFIL.length; k++) { const [a0,y0] = PERFIL[k-1], [a1,y1] = PERFIL[k], h = y-b; if (h >= y0 && h <= y1) return R*(a0+(a1-a0)*(h-y0)/(y1-y0)) }
-  return 0;
-}));
-function arbol3d(mundo, diseno, luces) {
-  const d = elegir(ARTE['12'].obj, diseno), tono = new THREE.Color(PAL[d.color]), blanco = new THREE.Color('#fff');
-  const oro = '#dcc08a', crema = '#fff6ef', rosa = '#d98a98', detalle = d.color === 'rosa' ? crema : rosa;
-  const brillo = {shininess:100, specular:0x999999}, cuenta = esfera(.032), TAU = Math.PI*2;
-  // Base: blonda con moño
-  const blonda = cil(2.5,2.5,.1,180), v = blonda.attributes.position;
-  for (let k = 0; k < v.count; k++) { const x = v.getX(k), z = v.getZ(k), o = 1 + .035*Math.pow(Math.abs(Math.sin(Math.atan2(z,x)*18)), .55); v.setX(k, x*o); v.setZ(k, z*o) }
-  pieza(mundo, blonda, '#fcecea', 0, .12);
-  pieza(mundo, cil(2.34,2.4,.18,90), '#e3b7bb', 0, -.02);
-  pieza(mundo, new THREE.TorusGeometry(2.39,.03,8,120), crema, 0, 0).rotation.x = Math.PI/2;
-  lazo3d(mundo, rosa, 0, 2, .14).position.z = 2.45;
-  pieza(mundo, cil(.17,.23,.55), '#b28d80', 0, .45);
-  CAPAS.forEach(([R,base], i) => {
-    const n = 12-i, S = 144, L = PERFIL.length;
-    const borde = (a,y) => Math.pow(Math.abs(Math.sin(a*n/2)), .55) * Math.max(0, 1-y/.4);
-    const geo = new THREE.LatheGeometry(PERFIL.map(([a,b]) => new THREE.Vector2(a*R,b)), S), p = geo.attributes.position;
-    for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), o = borde(Math.atan2(z,x), y)*Math.hypot(x,z)/R; p.setXYZ(k, x*(1+.1*o), y-.09*o, z*(1+.1*o)) }
-    geo.computeVertexNormals();
-    const nr = geo.attributes.normal; // une la costura para que no se marque
-    for (let j = 0; j < L; j++) { const u = S*L+j, m = ['getX','getY','getZ'].map(f => (nr[f](j)+nr[f](u))/2); nr.setXYZ(j,...m); nr.setXYZ(u,...m) }
-    pieza(mundo, geo, tono.clone().lerp(blanco, .06+i*.07), 0, base, 0, {side:THREE.DoubleSide, shininess:18, specular:0x1a1a1a});
-    const encaje = Array.from({length:144}, (_,k) => { const a = k/144*TAU, o = borde(a,.06), r = R*(1+.1*o)*1.005; return new THREE.Vector3(Math.cos(a)*r, base+.06-.09*o, Math.sin(a)*r) });
-    pieza(mundo, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(encaje,true), 220, .018, 6, true), crema);
-    for (let j = 0; j < n; j++) { const a = Math.PI*(2*j+1)/n; pieza(mundo, cuenta, crema, Math.cos(a)*R*1.1, base-.07, Math.sin(a)*R*1.1, brillo) }
-    // Moños o corazones unidos por guirnaldas en caída
-    const m = 7-i, alto = base+.3;
-    for (let q = 0; q < m; q++) {
-      const a = (q+i*.5)/m*TAU, r = radioEn(alto)+.045, x = Math.cos(a)*r, z = Math.sin(a)*r;
-      if (i%2 === 0) { const l = lazo3d(mundo, detalle, 0, .85, .2); l.position.set(x,alto,z); l.rotation.order = 'YXZ'; l.rotation.set(-.5, Math.PI/2-a, 0) }
-      else pieza(mundo, extruir('corazón',.09,.05), detalle, x, alto-.05, z, brillo).rotation.y = Math.PI/2-a;
-      if (d.luces !== 'ninguna') for (let s = 1; s < 9; s++) {
-        const t = a + s/9*TAU/m, y = alto - .16*Math.sin(Math.PI*s/9), rr = radioEn(y)+.035, perla = d.luces === 'perlas';
-        const col = perla ? crema : d.luces === 'doradas' ? '#ffe0a0' : [PAL.rosa,PAL.cielo,PAL.dorado,PAL.lila,PAL.menta][(s+q)%5];
-        const b = pieza(mundo, cuenta, col, Math.cos(t)*rr, y, Math.sin(t)*rr, perla ? brillo : {emissive:col, emissiveIntensity:.45});
-        if (!perla) luces.push(b);
-      }
+
+const ARTE = {
+'12': {
+  obj: [['color','Color',col('menta','bosque','rosa','lila','nieve')],
+    ['punta','Punta',{estrella:'Estrella', moño:'Moño', corazón:'Corazón', corona:'Corona', gatito:'Gatito'}],
+    ['luces','Guirnalda',nom('doradas confeti perlas ninguna')]],
+  regalo: [['forma','Caja',{corazón:'Corazón', bola:'Redonda', estrella:'Cuadrada', campana:'Alta'}], ['color','Color',col('rosa','rojo','dorado','cielo','lila')],
+    ['lazo','Lazo',{...col('dorado','rojo','nieve','menta'), sin:'Sin lazo'}], ['papel','Papel',{liso:'Liso', rayas:'Rayas', lunares:'Lunares', corazones:'Corazones'}]],
+  zona: () => ({y0:95, y1:295, ancho: y => (y-50)*1.15}),
+  fondo(d) {
+    let s = '<ellipse cx="150" cy="340" rx="90" ry="5" fill="#0000000f"/><rect x="138" y="300" width="24" height="40" rx="4" fill="#a98472"/>';
+    for (let i = 3; i >= 0; i--) {
+      const t = 40+i*52, b = 135+i*58, w = 58+i*29;
+      const p = `M150 ${t}C${150-w*.2} ${t+40} ${150-w*.6} ${b-20} ${150-w} ${b}${`q${w/4} 16 ${w/2} 0`.repeat(4)}C${150+w*.6} ${b-20} ${150+w*.2} ${t+40} 150 ${t}Z`;
+      s += `<path d="${p}" fill="${PAL[d.color]}"/><path d="${p}" fill="#fff" opacity="${(3-i)*.07}"/>`;
     }
-  });
-  const punta = new THREE.Group(); punta.position.y = 3.45; mundo.add(punta);
-  if (d.punta === 'moño') lazo3d(punta, rosa, .02, 2.4, .26);
-  else {
-    lazo3d(punta, detalle, -.14, 1.1, .26).position.z = .1;
-    if (d.punta === 'estrella' || d.punta === 'corazón') pieza(punta, extruir(d.punta,.24,.09), d.punta === 'corazón' ? rosa : oro, 0, .1, 0, brillo);
-    else if (d.punta === 'corona') {
-      pieza(punta, cil(.21,.18,.13,32,true), oro, 0, 0, 0, {side:THREE.DoubleSide, ...brillo});
-      for (let j = 0; j < 6; j++) { const a = j*TAU/6, x = Math.cos(a)*.19, z = Math.sin(a)*.19; pieza(punta, new THREE.ConeGeometry(.055,.14,12), oro, x, .12, z, brillo); pieza(punta, cuenta, crema, x, .2, z, brillo) }
-    } else {
-      pieza(punta, esfera(.23), crema, 0, .1);
-      for (const s of [-1,1]) {
-        pieza(punta, new THREE.ConeGeometry(.09,.17,16), crema, s*.14, .31).rotation.z = -s*.45;
-        pieza(punta, esfera(.028), '#4b3a3d', s*.08, .13, .215); pieza(punta, esfera(.035), '#efb3bb', s*.14, .06, .178).scale.z = .4;
-      }
-      pieza(punta, esfera(.02), rosa, 0, .07, .232);
-      lazo3d(punta, rosa, .29, .8, .06).position.set(.13,.29,.1);
+    if (d.luces !== 'ninguna') for (const y of [125,190,255]) {
+      const m = (y-55)*.5;
+      s += `<path d="M${150-m} ${y}Q150 ${y+36} ${150+m} ${y}" fill="none" stroke="#fff9"/>`;
+      for (let j = 0; j <= 8; j++) s += circ(150-m+m*j/4, y+72*(j/8)*(1-j/8), 3.5,
+        d.luces === 'doradas' ? '#f5dfa8' : d.luces === 'perlas' ? '#fff' : Object.values(PAL)[j%5], `class="luz" style="animation-delay:${j%3*.6}s"`);
     }
+    return s + `<g transform="translate(150 40) scale(1.2)">${ICONO[d.punta]}</g>`;
+  },
+  dibujo(e) {
+    const c = PAL[e.color];
+    return {corazón: corazon(c), bola: circ(0,0,13,c), estrella: estrella(c),
+      campana: `<path fill="${c}" d="M-13 10Q-8 8-8-2C-8-15 8-15 8-2Q8 8 13 10Z"/>${circ(0,12,3,c)}`}[e.forma]
+      + circ(-5,-4,2.5,'#fff9') + (e.lazo === 'sin' ? '' : mono(0,-11,.6,PAL[e.lazo]));
+  }},
+'01': {
+  obj: [['vidrio','Vidrio',col('cielo','rosa','menta','lila')], ['tapa','Tapa',col('chocolate','rosa','dorado','lila')],
+    ['etiqueta','Etiqueta',{carta:'Carta', luna:'Luna', flor:'Flor', brillos:'Destello'}]],
+  regalo: [['color','Papel',col('dorado','rosa','cielo','menta','lila')], ['estampado','Estampado',nom('liso puntitos rayas corazón')],
+    ['brillo','Brillo',nom('suave halo chispa')]],
+  zona: () => ({y0:135, y1:315, ancho: () => 210, abajo:true}),
+  fondo(d) {
+    const v = PAL[d.vidrio];
+    return `<path fill="${v}" fill-opacity=".3" stroke="${v}" stroke-width="7" d="M105 75V92C105 112 35 108 35 150V300Q35 337 70 337H230Q265 337 265 300V150C265 108 195 112 195 92V75Z"/>
+    <rect x="92" y="46" width="116" height="32" rx="10" fill="${PAL[d.tapa]}"/><path d="M52 165V290" stroke="#fff9" stroke-width="8" stroke-linecap="round"/>
+    <path d="M192 88 232 112" stroke="#8a5a3c" stroke-width="2"/><rect x="218" y="106" width="44" height="36" rx="9" fill="#fff8ee" stroke="${v}"/><g transform="translate(240 125)">${ICONO[d.etiqueta]}</g>`;
+  },
+  dibujo(e) {
+    const c = PAL[e.color];
+    const deco = {liso:'', puntitos: [[-4,0],[4,0],[0,6],[0,-5]].map(([x,y]) => circ(x,y,1.7,'#fff')).join(''),
+      rayas:'<path d="M-7-2H7M-5 3H5" stroke="#fff" stroke-width="2"/>', corazón:`<g transform="scale(.38)">${corazon('#fff')}</g>`}[e.estampado];
+    return (e.brillo === 'halo' ? circ(0,0,18,c,'opacity=".35"') : '') + estrella(c) + deco + (e.brillo === 'chispa' ? '<path fill="#fff" stroke="#cdae7a" d="M9-16Q10-11 15-10 10-9 9-4 8-9 3-10 8-11 9-16Z"/>' : '');
+  }},
+'02': {
+  obj: [['forma','Forma',nom('corazón redonda cuadrada')], ['color','Color',col('rojo','rosa','chocolate','lila','menta')],
+    ['lazo','Lazo',{...col('dorado','nieve','rosa','rojo'), sin:'sin lazo'}]],
+  regalo: [['choco','Chocolate',CHOC], ['forma','Forma',nom('redondo corazón cuadrado')], ['deco','Decoración',nom('rayitas cereza chispas nada')]],
+  zona: d => d.forma === 'corazón' ? {y0:135, y1:290, ancho: y => y < 200 ? 230 : 230-(y-200)*1.9}
+    : d.forma === 'redonda' ? {y0:110, y1:285, ancho: y => 2*Math.sqrt(Math.max(0, 13225-(y-195)**2))}
+    : {y0:110, y1:300, ancho: () => 230},
+  fondo(d) {
+    const p = {corazón:'M150 328C-20 210 20 70 95 75Q135 78 150 115Q165 78 205 75C280 70 320 210 150 328Z', redonda:'M150 65a130 130 0 1 1-.1 0Z',
+      cuadrada:'M45 70H255Q280 70 280 95V300Q280 325 255 325H45Q20 325 20 300V95Q20 70 45 70Z'}[d.forma];
+    return `<path d="${p}" fill="#fff0e6" stroke="${PAL[d.color]}" stroke-width="14" stroke-linejoin="round"/>` + (d.lazo === 'sin' ? '' : mono(150, d.forma === 'corazón' ? 108 : 70, 2, PAL[d.lazo]));
+  },
+  dibujo(e) {
+    const c = CHOC[e.choco];
+    return circ(0,0,16,'#0000000f')
+      + {redondo: circ(0,0,13,c), corazón: corazon(c), cuadrado:`<rect x="-12" y="-12" width="24" height="24" rx="6" fill="${c}"/>`}[e.forma]
+      + {rayitas:`<path d="M-9-3-4 2 1-3 6 2 10-2" fill="none" stroke="${e.choco === 'blanco' ? '#a8704a' : '#fff'}" stroke-width="2"/>`,
+        cereza: circ(0,-4,5,'#d9344f') + circ(-2,-6,1.3,'#fff'),
+        chispas: [[-5,-3,'rosa'],[4,-5,'cielo'],[1,3,'dorado'],[-3,6,'menta']].map(([x,y,f]) => circ(x,y,2,PAL[f])).join(''), nada:''}[e.deco];
+  }}
+};
+
+function dibujar(m, diseno, regalos = [], clase = () => '') {
+  const a = ARTE[m.slice(5)] || ARTE['12'], d = elegir(a.obj, diseno), {y0,y1,ancho,abajo} = a.zona(d), n = regalos.length;
+  let s = 44, h;
+  for (;; s *= .93) {
+    h = [];
+    for (let y = y0; y <= y1; y += s*.9) { const k = Math.floor(ancho(y)/s); for (let j = 0; j < k; j++) h.push([150+(j-(k-1)/2)*s, y]) }
+    if (h.length >= n || s < 12) break;
   }
-  return punta;
+  return `<svg viewBox="0 0 300 345">${a.fondo(d)}${regalos.map((r,i) =>
+    `<g data-i="${i}" transform="translate(${h[abajo && h.length >= n ? h.length-n+i : Math.floor((i+.5)*h.length/n)]}) scale(${s/34})"><g class="${clase(r)}">${circ(0,0,17,'transparent')}${a.dibujo(elegir(a.regalo, r.estilo))}</g></g>`).join('')}</svg>`;
 }
-function puesto(i) {
-  let k = i % 50;
-  for (const [r,n] of [[1.78,18],[2.2,22],[1.38,10]]) {
-    if (k < n) return [r, Math.PI/2 + (k%2 ? (k+1)/2 : -k/2)*2*Math.PI/n, Math.floor(i/50)];
-    k -= n;
+const cfg = window.CONFIG;
+const nombres = {el:'Davo', ella:'Yela'};
+// Día en que se abre cada mes; si no se indica, el último día
+const apertura = {'12':25, ...cfg.apertura};
+const objetos = [['🫙','Frasco de deseos'],['🍫','Caja de bombones'],['🪁','Chichigua'],['🐠','Pecera'],['🌷','Jardín'],['☁️','Nube'],['🏰','Castillo'],['🌌','Cielo'],['🎂','Bizcocho'],['🎃','Calabaza'],['🍰','Bizcocho'],['🎄','Arbolito']];
+const $ = id => document.getElementById(id);
+firebase.initializeApp(cfg.firebase);
+const db = firebase.firestore();
+const doc = (col,id) => db.collection(col).doc(id);
+const cache = new Map();
+let yo, persona, mes, actual, parar, regalos = [], editando = null, enLista = false;
+
+let reloj;
+const avisar = m => { $('aviso').textContent = m; clearTimeout(reloj); reloj = setTimeout(() => $('aviso').textContent = '', 4000) };
+const leer = () => { try { return JSON.parse(localStorage.getItem('vistos-'+yo)) || [] } catch { return [] } };
+const mesDe = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+const hoy = () => { const d = new Date(); return mesDe(d) + '-' + String(d.getDate()).padStart(2,'0') };
+const largo = d => d.toLocaleDateString('es', {day:'numeric', month:'long', year:'numeric'});
+const nombreMes = m => new Date(m+'-15T12:00').toLocaleDateString('es', {month:'long', year:'numeric'});
+const mesRegalo = r => r.mes || r.fecha.slice(0,7);
+// Modo prueba: false. Para restaurar el candado: true aquí y en las reglas
+const candado = false;
+const cerrado = r => candado && Date.now() < (r.abre || 0);
+const puedeEditar = r => r.de === yo && !!r.abre && (!candado || cerrado(r));
+const puedoLeer = r => r.de === yo || !cerrado(r);
+
+function abreDe(m) {
+  const [a,n] = m.split('-').map(Number);
+  return new Date(a, n-1, apertura[m.slice(5)] || new Date(a, n, 0).getDate()).getTime();
+}
+// Pasado el día de apertura, lo nuevo va al mes siguiente
+function mesNuevo() {
+  const d = new Date(); d.setHours(0,0,0,0);
+  return d.getTime() > abreDe(mesDe(d)) ? mesDe(new Date(d.getFullYear(), d.getMonth()+1, 1)) : mesDe(d);
+}
+// Los mensajes anteriores traen el texto en "regalos"; los nuevos, en "cartas"
+async function contenido(r) {
+  if (r.texto !== undefined) return r;
+  if (!cache.has(r.id)) cache.set(r.id, (await doc('cartas', r.id).get()).data());
+  return cache.get(r.id);
+}
+function escribir(lote, {id, asunto = '', texto, ...meta}) {
+  lote.set(doc('regalos', id), meta);
+  lote.set(doc('cartas', id), {asunto, texto, de: meta.de, abre: meta.abre});
+}
+function boton(texto, accion, activo) {
+  const b = document.createElement('button');
+  b.textContent = texto; b.onclick = accion;
+  if (activo !== undefined) b.setAttribute('aria-pressed', activo);
+  return b;
+}
+
+let disenos = {}, parar2, borrador;
+const arteDe = m => ARTE[m.slice(5)] || ARTE['12'];
+const delMes = () => regalos.filter(r => r.para === persona && mesRegalo(r) === mes).sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
+function pintar() {
+  if (!yo) return;
+  const meses = [...new Set([...(candado ? [mesNuevo()] : ['2026-12','2027-01','2027-02']), ...regalos.filter(r => r.para === persona).map(mesRegalo)])].sort();
+  if (!meses.includes(mes)) mes = mesDe(new Date());
+  $('tabs').replaceChildren(...[yo, yo === 'el' ? 'ella' : 'el'].map(p => boton(p === yo ? 'Mi arbolito' : 'Arbolito de ' + nombres[p], () => { persona = p; pintar() }, p === persona)));
+  $('album').replaceChildren(...meses.map(m => {
+    const n = nombreMes(m).split(' ')[0], repetido = meses.filter(x => x.slice(5) === m.slice(5)).length > 1;
+    return boton(n[0].toUpperCase() + n.slice(1) + (repetido ? ' ' + m.slice(0,4) : ''), () => { mes = m; pintar() }, m === mes);
+  }));
+  const del = delMes(), vistos = leer(), faltan = Math.ceil((abreDe(mes) - Date.now()) / 864e5);
+  $('cuenta').textContent = (!del.length ? 'Aún no hay regalitos' : del.length === 1 ? '1 regalito' : del.length + ' regalitos')
+    + (candado && faltan > 0 ? (faltan === 1 ? ' · Se abre mañana' : ` · Se abre en ${faltan} días`) : '');
+  mostrar(mes, disenos[persona+'-'+mes], del, vistos);
+  $('accion').innerHTML = `<svg class="ic"><use href="#i-${persona === yo ? 'pincel' : 'carta'}"/></svg>` + (persona === yo ? 'Personalizar' : 'Dejar un regalito');
+}
+const pestana = new WeakMap();
+function opciones(caja, grupos, valores, alCambiar) {
+  const i = Math.min(pestana.get(caja) || 0, grupos.length-1), [k,,o] = grupos[i];
+  const nav = document.createElement('nav'), fila = document.createElement('div'), otra = () => opciones(caja, grupos, valores, alCambiar);
+  nav.className = 'pest'; fila.className = 'fichas';
+  nav.append(...grupos.map(([,t], n) => { const b = boton(t, () => { pestana.set(caja, n); otra() }, n === i); b.type = 'button'; return b }));
+  for (const [n,v] of Object.entries(o)) {
+    const b = boton('', () => { valores[k] = n; otra(); alCambiar() }, valores[k] === n);
+    b.type = 'button'; b.className = 'ficha'; b.setAttribute('aria-label', n);
+    b.innerHTML = v.startsWith('#') ? `<i style="background:${v}"></i>` : `<svg viewBox="-16 -16 32 32">${k === 'punta' || k === 'etiqueta' ? ICONO[n] : VIS[n]}</svg>`;
+    fila.append(b);
+  }
+  caja.replaceChildren(nav, fila);
+}
+async function abrir(r) {
+  actual = r;
+  let c = {asunto:'Todavía cerrado', texto:'Se abre el ' + largo(new Date(r.abre || 0))};
+  if (puedoLeer(r)) try { c = await contenido(r) } catch (e) { return avisar('No se pudo abrir: ' + e.code) }
+  $('cartaAsunto').textContent = c.asunto || '';
+  $('cartaTexto').textContent = c.texto;
+  $('cartaPie').textContent = largo(new Date(r.fecha+'T12:00')) +
+    (cerrado(r) ? '. Se abre el ' + largo(new Date(r.abre)) : '');
+  $('editar').hidden = $('borrar').hidden = !puedeEditar(r);
+  $('carta').showModal();
+  if (r.para === yo && !cerrado(r) && !leer().includes(r.id)) {
+    try { localStorage.setItem('vistos-'+yo, JSON.stringify([...leer(), r.id])) } catch {}
+    pintar();
   }
 }
-function Vista3D(cont, soloRegalo) {
-  const T = THREE, ren = new T.WebGLRenderer({antialias:true, alpha:true}), el = ren.domElement;
-  ren.setPixelRatio(Math.min(devicePixelRatio, 2));
-  ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
-  cont.replaceChildren(el);
-  const escena = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, .1, 80), mundo = new T.Group();
-  const sol = new T.DirectionalLight(0xfff0e6, .32);
-  sol.position.set(3,7,5); sol.castShadow = true; sol.shadow.mapSize.set(1024,1024); sol.shadow.bias = -.001;
-  Object.assign(sol.shadow.camera, {left:-3.5, right:3.5, top:5, bottom:-3}); sol.shadow.camera.updateProjectionMatrix();
-  escena.add(mundo, sol, new T.HemisphereLight(0xffffff, 0xe8c6ca, .8));
-  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let regalos = [], luces = [], datos = [], punta, abrir, previos, firma, giro = -.25, x = null, movido = 0, W, H;
-  el.onpointerdown = e => { x = e.clientX; movido = 0; el.setPointerCapture(e.pointerId) };
-  el.onpointermove = e => { if (x === null) return; giro += (e.clientX-x)*.01; movido += Math.abs(e.clientX-x); x = e.clientX };
-  el.onpointercancel = () => x = null;
-  el.onpointerup = e => {
-    x = null;
-    if (movido > 8 || !abrir) return;
-    const b = el.getBoundingClientRect(), rayo = new T.Raycaster();
-    rayo.setFromCamera({x:(e.clientX-b.left)/b.width*2-1, y:1-(e.clientY-b.top)/b.height*2}, cam);
-    let o = rayo.intersectObjects(mundo.children, true)[0]?.object;
-    while (o && o.userData.i === undefined) o = o.parent;
-    if (o) abrir(datos[o.userData.i]);
+function limpiar() { editando = null; $('nuevo').reset(); $('escribir').close(); pintar() }
+function redactar(m) {
+  const a = arteDe(m), tres = hay3d && m.endsWith('-12');
+  $('vistaR').hidden = tres; $('vistaR3d').hidden = !tres;
+  const ver = () => tres ? vista('vistaR3d', true).pintar(borrador) : $('vistaR').innerHTML = `<svg viewBox="-24 -24 48 48">${a.dibujo(borrador)}</svg>`;
+  borrador = elegir(a.regalo, editando?.estilo);
+  opciones($('opR'), a.regalo, borrador, ver); ver();
+  $('destino').textContent = editando ? 'Editar regalito' : 'Nuevo regalito';
+  $('escribir').showModal();
+}
+$('accion').onclick = () => {
+  if (persona !== yo) { editando = null; return redactar(candado ? mesNuevo() : mes) }
+  const a = arteDe(mes), id = yo+'-'+mes, d = elegir(a.obj, disenos[id]), m = mes;
+  const tres = hay3d && m.endsWith('-12');
+  $('vistaD').hidden = tres; $('vistaD3d').hidden = !tres;
+  const ver = () => tres ? vista('vistaD3d').pintar(d) : $('vistaD').innerHTML = dibujar(m, d);
+  opciones($('opD'), a.obj, d, ver); ver();
+  $('okD').onclick = async () => {
+    try { await doc('disenos', id).set(d); $('diseno').close() } catch (e) { preguntar('No se pudo guardar: ' + e.code) }
   };
-  const cuadro = t => {
-    requestAnimationFrame(cuadro);
-    const w = cont.clientWidth, h = cont.clientHeight;
-    if (!w || !h || document.hidden) return;
-    if (w !== W || h !== H) {
-      W = w; H = h; ren.setSize(w,h); cam.aspect = w/h;
-      const tan = Math.tan(cam.fov*Math.PI/360), [an,al,cy,sube] = soloRegalo ? [.9,.9,.24,.45] : [4.75,4.7,1.6,.36];
-      const dist = Math.max(an/(2*tan*cam.aspect), al/(2*tan));
-      cam.position.set(0, cy+dist*sube, dist*.94); cam.lookAt(0,cy,0); cam.updateProjectionMatrix();
+  $('diseno').showModal();
+};
+$('noD').onclick = () => $('diseno').close();
+$('cerrar').onclick = () => $('carta').close();
+$('cancelar').onclick = limpiar;
+
+$('editar').onclick = async () => {
+  const c = await contenido(actual);
+  editando = actual;
+  $('asunto').value = c.asunto || ''; $('texto').value = c.texto;
+  $('carta').close(); redactar(mesRegalo(actual));
+};
+$('borrar').onclick = async () => {
+  if (!await preguntar('¿Borrar este regalito para siempre?', true)) return;
+  const lote = db.batch();
+  lote.delete(doc('regalos', actual.id)); lote.delete(doc('cartas', actual.id));
+  $('carta').close(); $('lista').close();
+  try { await lote.commit(); cache.delete(actual.id); avisar('Regalito borrado') }
+  catch (e) { avisar('No se pudo borrar: ' + e.code) }
+};
+$('nuevo').onsubmit = async e => {
+  e.preventDefault();
+  const asunto = $('asunto').value.trim(), texto = $('texto').value.trim();
+  if (!asunto || !texto) return;
+  const m = editando ? mesRegalo(editando) : candado ? mesNuevo() : mes;
+  const r = editando ? {...editando, estilo: {...borrador}} : {id: Date.now()+'-'+Math.random().toString(36).slice(2,7),
+    para: persona, de: yo, estilo: {...borrador}, fecha: hoy(), t: Date.now(), mes: m, abre: abreDe(m)};
+  $('enviar').disabled = true;
+  try {
+    const lote = db.batch(); escribir(lote, {...r, asunto, texto}); await lote.commit();
+    cache.set(r.id, {asunto, texto}); mes = m;
+    avisar(editando ? 'Cambios guardados' : 'Regalito enviado'); limpiar();
+  } catch (err) { preguntar('No se pudo guardar: ' + err.code) }
+  $('enviar').disabled = false;
+};
+$('azar').onclick = () => {
+  const abiertos = regalos.filter(r => r.para === yo && !cerrado(r));
+  if (!abiertos.length) return avisar('Todavía no hay recuerdos abiertos');
+  abrir(abiertos[Math.floor(Math.random() * abiertos.length)]);
+};
+$('ver').onclick = () => {
+  let dia;
+  $('items').replaceChildren(...delMes().reverse().flatMap((r,i) => {
+    const li = document.createElement('li'), nodos = [li];
+    li.style.animationDelay = Math.min(i,8)*45 + 'ms';
+    if (r.fecha !== dia) { dia = r.fecha; const t = document.createElement('li'); t.className = 'dia'; t.textContent = largo(new Date(dia+'T12:00')); nodos.unshift(t) }
+    li.innerHTML = '<b>Cerrado</b><p></p>';
+    if (puedoLeer(r)) contenido(r).then(c => { li.firstChild.textContent = c.asunto || ''; li.lastChild.textContent = c.texto });
+    li.onclick = () => abrir(r);
+    return nodos;
+  }));
+  $('lista').showModal();
+};
+$('salir').onclick = () => firebase.auth().signOut();
+$('exportar').onclick = async () => {
+  try {
+    const todo = await Promise.all(regalos.filter(puedoLeer).map(async r => {
+      const {asunto, texto} = await contenido(r); return {...r, asunto, texto};
+    }));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(todo, null, 1)], {type:'application/json'}));
+    a.download = `respaldo-arbolitos-${hoy()}.json`; a.click();
+  } catch (e) { avisar('No se pudo respaldar: ' + e.code) }
+};
+$('importar').onclick = () => $('archivo').click();
+$('archivo').onchange = async e => {
+  try {
+    const lista = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(lista) || !lista.every(r => r.id && r.texto && r.fecha && nombres[r.para]))
+      throw new Error('archivo no válido');
+    const ya = new Set(regalos.map(r => r.id)), faltan = lista.filter(r => !ya.has(r.id));
+    for (let i = 0; i < faltan.length; i += 200) {
+      const lote = db.batch();
+      for (const r of faltan.slice(i, i+200)) {
+        if (r.abre) escribir(lote, r);
+        else { const {id, ...datos} = r; lote.set(doc('regalos', id), datos) }
+      }
+      await lote.commit();
     }
-    if (x === null && !quieto) giro += soloRegalo ? .01 : .0022;
-    mundo.rotation.y = giro; if (punta) punta.rotation.y = -giro;
-    luces.forEach((l,j) => l.material.emissiveIntensity = .35 + .3*Math.sin(t/500 + j*1.7));
-    for (const g of regalos) {
-      const u = g.userData, k = u.cae ? Math.min(1, (performance.now()-u.cae)/900) : 1;
-      g.position.y = u.y + (1-k)*(1-k)*2.5;
-    }
-    ren.render(escena, cam);
-  };
-  requestAnimationFrame(cuadro);
-  return { pintar(diseno, lista = [], esNuevo = () => false, alTocar) {
-    abrir = alTocar; datos = lista;
-    const f = JSON.stringify([diseno, lista.map(r => [r.id, r.estilo, esNuevo(r)])]);
-    if (f === firma) return;
-    firma = f;
-    for (const o of [...mundo.children]) { o.traverse(m => { m.geometry?.dispose(); m.material?.dispose() }); mundo.remove(o) }
-    regalos = []; luces = []; punta = null;
-    if (soloRegalo) return void mundo.add(regalo3d(diseno));
-    punta = arbol3d(mundo, diseno, luces);
-    const mismo = previos && lista.some(r => previos.has(r.id));
-    lista.forEach((r,i) => {
-      const g = regalo3d(r.estilo, i), encima = i%6 === 5, n = encima ? i-1 : i;
-      const [rad,a,piso] = puesto(n - Math.floor(n/6)), abajo = encima ? regalos[i-1] : null;
-      const y = abajo ? abajo.userData.y + abajo.userData.alto*abajo.scale.y : .17+piso*.6, radio = rad + Math.sin(n*13)*.06;
-      g.scale.setScalar(encima ? .66 : .9 + (i*7%4)*.06);
-      g.position.set(Math.cos(a)*radio, y, Math.sin(a)*radio); g.rotation.y = Math.PI/2 - a + Math.sin(i*7)*.4;
-      Object.assign(g.userData, {i, y, cae: mismo && !previos.has(r.id) ? performance.now() : 0});
-      if (esNuevo(r)) luces.push(pieza(g, esfera(.04), '#e8758c', 0, g.userData.alto+.2, 0, {emissive:'#e8758c', emissiveIntensity:.5}));
-      mundo.add(g); regalos.push(g);
-    });
-    previos = new Set(lista.map(r => r.id));
-  }};
+    avisar('Mensajes importados: ' + faltan.length);
+  } catch (err) { avisar('No se pudo importar: ' + err.message) }
+  e.target.value = '';
+};
+for (const p of ['el','ella']) $('quien').add(new Option(nombres[p], p));
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  try { await firebase.auth().signInWithEmailAndPassword(cfg.correos[$('quien').value], $('clave').value); $('clave').value = ''; avisar('') }
+  catch (err) { avisar('No se pudo entrar: ' + err.code) }
+};
+firebase.auth().onAuthStateChanged(u => {
+  if (parar) parar(); if (parar2) parar2();
+  cache.clear(); regalos = []; disenos = {}; editando = null; $('nuevo').reset();
+  document.querySelectorAll('dialog').forEach(d => d.close());
+  yo = u ? (u.email === cfg.correos.ella ? 'ella' : 'el') : null;
+  $('login').hidden = !!u; $('app').hidden = $('menu').hidden = !u;
+  if (!u) return;
+  persona = yo === 'el' ? 'ella' : 'el'; mes = mesDe(new Date()); pintar();
+  const fallo = e => avisar('No se pudieron leer los datos: ' + e.code);
+  parar = db.collection('regalos').onSnapshot(s => { regalos = s.docs.map(d => ({id: d.id, ...d.data()})); pintar() }, fallo);
+  parar2 = db.col
+  
+db.collection('disenos').onSnapshot(s => { disenos = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); pintar() }, fallo);
+});
+$('menu').onclick = () => $('opciones').showModal();
+$('opciones').onclick = e => { if (e.target.closest('button')) $('opciones').close() };
+
+const vistas = {};
+function vista(id, solo) { return vistas[id] ||= Vista3D($(id), solo) }
+function mostrar(m, diseno, del, vistos) {
+  const tres = hay3d && m.endsWith('-12');
+  const nuevo = r => !cerrado(r) && r.para === yo && !vistos.includes(r.id);
+  $('escena').hidden = tres; $('escena3d').hidden = !tres;
+  if (tres) return vista('escena3d').pintar(diseno, del, nuevo, abrir);
+  $('escena').innerHTML = dibujar(m, diseno, del, r => cerrado(r) ? 'cerrado' : nuevo(r) ? 'nuevo' : '');
+  $('escena').onclick = e => { const g = e.target.closest('[data-i]'); if (g) abrir(del[g.dataset.i]) };
 }
+
+function preguntar(texto, cancelar) {
+  const d = document.createElement('dialog');
+  d.innerHTML = `<p></p><form method="dialog" class="par">${cancelar ? '<button value="">Cancelar</button>' : ''}<button class="principal" value="si">Aceptar</button></form>`;
+  d.firstChild.textContent = texto; document.body.append(d); d.showModal();
+  return new Promise(ok => d.onclose = () => { ok(d.returnValue === 'si'); d.remove() });
+}
+
+const linea = d => `<path d="${d}"/>`, punto = (x,y,c='currentColor',r=3) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const aro = '<circle r="12"/>', cora = linea('M0 11C-18-2-9-16 0-6 9-16 18-2 0 11Z'), cuadro = '<rect x="-11" y="-11" width="22" height="22" rx="4"/>';
+const tres = (a,b,c) => punto(-9,3,a,4) + punto(0,-4,b,4) + punto(9,3,c,4), nada = aro + linea('M-8 8 8-8');
+const VIS = {'corazón':cora, bola:'<ellipse cy="-6" rx="11" ry="4"/>' + linea('M-11-6V8C-11 13 11 13 11 8V-6'), estrella:cuadro + linea('M0-11V11M-11-3H11'),
+  campana:'<rect x="-7" y="-13" width="14" height="26" rx="3"/>' + linea('M0-13V13M-7-6H7'), liso:aro, rayas:aro + linea('M-10 4 4-10M-4 10 10-4M-9-6-6-9M6 9 9 6'),
+  lunares:aro + tres(), puntitos:aro + tres(), corazones:aro + `<g transform="scale(.5)">${cora}</g>`, sin:nada, ninguna:nada, nada,
+  doradas:tres('#cdae7a','#cdae7a','#cdae7a'), perlas:tres('#fff','#fff','#fff'), confeti:tres('#dca4ab','#a3bcaa','#abc0d1'),
+  suave:punto(0,0,'currentColor',6), halo:aro + punto(0,0,'currentColor',5), chispa:linea('M0-12Q2-2 12 0 2 2 0 12-2 2-12 0-2-2 0-12Z'),
+  redonda:aro, redondo:aro, cuadrada:cuadro, cuadrado:cuadro, rayitas:linea('M-11-3-5 3 1-3 7 3 11-1'), cereza:punto(-2,4,'#ab545f',7) + linea('M-1-3Q2-11 10-12'),
+  chispas:punto(-7,-5,'#dca4ab') + punto(6,-7,'#abc0d1') + punto(1,3,'#cdae7a') + punto(-6,8,'#a3bcaa') + punto(8,6,'#ab545f')};
+document.querySelectorAll('dialog').forEach(d => {
+  const ya = d.close.bind(d), mostrarlo = d.showModal.bind(d); let t, y0 = null, dy = 0, fuera;
+  d.close = () => { if (!d.open) return; clearTimeout(t); d.classList.add('saliendo'); t = setTimeout(() => { d.classList.remove('saliendo'); ya() }, 220) };
+  d.showModal = () => { clearTimeout(t); d.classList.remove('saliendo'); if (!d.open) mostrarlo() };
+  // Al tocar fuera o deslizar se conserva el borrador; editando, se descarta
+  const soltar = () => { if (d.id === 'escribir' && editando) { editando = null; $('nuevo').reset() } d.close() };
+  d.addEventListener('cancel', e => { e.preventDefault(); soltar() });
+  d.addEventListener('pointerdown', e => { const r = d.getBoundingClientRect(); fuera = e.target === d && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) });
+  d.addEventListener('click', e => { if (fuera && e.target === d) soltar() });
+  d.addEventListener('touchstart', e => { y0 = d.scrollTop <= 0 && !e.target.closest('canvas,textarea,input') ? e.touches[0].clientY : null; dy = 0 }, {passive:true});
+  d.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); d.style.transition = 'none'; d.style.translate = `0 ${dy}px` }, {passive:true});
+  d.addEventListener('touchend', () => { d.style.transition = d.style.translate = ''; if (y0 !== null && dy > 90) soltar(); y0 = null });
+  d.querySelectorAll('.x:not([id])').forEach(b => b.addEventListener('click', () => d.close()));
+});
