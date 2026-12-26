@@ -57,7 +57,10 @@ function regalo3d(estilo, i = 0) {
     if (!corazon) { pieza(g, cubo(w+.008,h,.042), lc, 0, h/2); pieza(tapa, cubo(w+.042,.082,.042), lc, 0, .02) }
     lazo3d(tapa, lc, .085, .95, .12).rotation.x = -.7;
   }
-  g.userData.alto = h+.06;
+  tapa.userData.y = h;
+  const carta = pieza(g, cubo(.27,.18,.012), '#fffaf3', 0, h*.5);
+  pieza(carta, esfera(.022), '#a96b73', 0, 0, .008); carta.visible = false; carta.userData.y = h*.5;
+  Object.assign(g.userData, {alto: h+.06, tapa, carta});
   return g;
 }
 const CAPAS = [[1.4,.55],[1.17,1.05],[.94,1.54],[.71,2.02],[.48,2.48]];
@@ -76,7 +79,6 @@ function arbol3d(mundo, diseno, luces) {
   pieza(mundo, blonda, '#fcecea', 0, .12);
   pieza(mundo, cil(2.34,2.4,.18,90), '#e3b7bb', 0, -.02);
   pieza(mundo, new THREE.TorusGeometry(2.39,.03,8,120), crema, 0, 0).rotation.x = Math.PI/2;
-  lazo3d(mundo, rosa, 0, 2, .14).position.z = 2.45;
   pieza(mundo, cil(.17,.23,.55), '#b28d80', 0, .45);
   CAPAS.forEach(([R,base], i) => {
     const n = 12-i, S = 144, L = PERFIL.length;
@@ -105,10 +107,10 @@ function arbol3d(mundo, diseno, luces) {
     }
   });
   const punta = new THREE.Group(); punta.position.y = 3.45; mundo.add(punta);
-  if (d.punta === 'moño') lazo3d(punta, rosa, .02, 2.4, .26);
+  if (d.punta === 'moño') for (const g of [0, Math.PI/2]) lazo3d(punta, rosa, .02, g ? 2 : 2.4, .26).rotation.y = g;
   else {
-    lazo3d(punta, detalle, -.14, 1.1, .26).position.z = .1;
-    if (d.punta === 'estrella' || d.punta === 'corazón') pieza(punta, extruir(d.punta,.24,.09), d.punta === 'corazón' ? rosa : oro, 0, .1, 0, brillo);
+    for (const g of [0, Math.PI]) lazo3d(punta, detalle, -.14, 1.1, .26).rotation.y = g;
+    if (d.punta === 'estrella' || d.punta === 'corazón') pieza(punta, extruir(d.punta,.24,.17), d.punta === 'corazón' ? rosa : oro, 0, .1, 0, brillo);
     else if (d.punta === 'corona') {
       pieza(punta, cil(.21,.18,.13,32,true), oro, 0, 0, 0, {side:THREE.DoubleSide, ...brillo});
       for (let j = 0; j < 6; j++) { const a = j*TAU/6, x = Math.cos(a)*.19, z = Math.sin(a)*.19; pieza(punta, new THREE.ConeGeometry(.055,.14,12), oro, x, .12, z, brillo); pieza(punta, cuenta, crema, x, .2, z, brillo) }
@@ -141,49 +143,73 @@ function Vista3D(cont, soloRegalo) {
   sol.position.set(3,7,5); sol.castShadow = true; sol.shadow.mapSize.set(1024,1024); sol.shadow.bias = -.001;
   Object.assign(sol.shadow.camera, {left:-3.5, right:3.5, top:5, bottom:-3}); sol.shadow.camera.updateProjectionMatrix();
   escena.add(mundo, sol, new T.HemisphereLight(0xffffff, 0xe8c6ca, .8));
-  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let regalos = [], luces = [], datos = [], punta, abrir, previos, firma, giro = -.25, x = null, movido = 0, W, H;
-  el.onpointerdown = e => { x = e.clientX; movido = 0; el.setPointerCapture(e.pointerId) };
-  el.onpointermove = e => { if (x === null) return; giro += (e.clientX-x)*.01; movido += Math.abs(e.clientX-x); x = e.clientX };
-  el.onpointercancel = () => x = null;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, dedos = new Map();
+  const vuelta = d => Math.atan2(Math.sin(d), Math.cos(d));
+  let regalos = [], luces = [], datos = [], abrir, previos, firma, giro = -.25, meta = null, movido = 0, zoom = 1, sep = 0, sel = null, activo = false, p = 0, W, H, antes = 0;
+  // Gira hasta la caja, la abre y muestra la carta
+  const enfocar = g => {
+    if (!g || activo) return;
+    const r = datos[g.userData.i];
+    sel = g; activo = true; meta = giro + vuelta(Math.atan2(g.position.z, g.position.x) - Math.PI/2 - giro);
+    setTimeout(async () => { await abrir(r); if (!document.querySelector('dialog[open]')) activo = false }, quieto ? 50 : 1000);
+  };
+  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); if (dedos.size === 1) movido = 0; else movido = 99; sep = 0 };
+  el.onpointermove = e => {
+    const a = dedos.get(e.pointerId);
+    if (!a || activo) return;
+    const b = [e.clientX, e.clientY]; dedos.set(e.pointerId, b);
+    if (dedos.size === 2) { const [u,v] = [...dedos.values()], s = Math.hypot(u[0]-v[0], u[1]-v[1]); if (sep) zoom = Math.min(1.2, Math.max(.55, zoom*sep/s)); sep = s }
+    else { giro += (b[0]-a[0])*.01; movido += Math.abs(b[0]-a[0]) + Math.abs(b[1]-a[1]) }
+  };
+  el.onpointercancel = e => dedos.delete(e.pointerId);
   el.onpointerup = e => {
-    x = null;
-    if (movido > 8 || !abrir) return;
+    dedos.delete(e.pointerId); sep = 0;
+    if (dedos.size || movido > 10 || !abrir || activo) return;
     const b = el.getBoundingClientRect(), rayo = new T.Raycaster();
     rayo.setFromCamera({x:(e.clientX-b.left)/b.width*2-1, y:1-(e.clientY-b.top)/b.height*2}, cam);
     let o = rayo.intersectObjects(mundo.children, true)[0]?.object;
     while (o && o.userData.i === undefined) o = o.parent;
-    if (o) abrir(datos[o.userData.i]);
+    enfocar(o);
   };
   const cuadro = t => {
     requestAnimationFrame(cuadro);
     const w = cont.clientWidth, h = cont.clientHeight;
     if (!w || !h || document.hidden) return;
-    if (w !== W || h !== H) {
-      W = w; H = h; ren.setSize(w,h); cam.aspect = w/h;
-      const tan = Math.tan(cam.fov*Math.PI/360), [an,al,cy,sube] = soloRegalo ? [.9,.9,.24,.45] : [4.75,4.7,1.6,.36];
-      const dist = Math.max(an/(2*tan*cam.aspect), al/(2*tan));
-      cam.position.set(0, cy+dist*sube, dist*.94); cam.lookAt(0,cy,0); cam.updateProjectionMatrix();
+    const dt = Math.min(50, t-antes)/1000; antes = t;
+    if (w !== W || h !== H) { W = w; H = h; ren.setSize(w,h); cam.aspect = w/h; cam.updateProjectionMatrix() }
+    const tan = Math.tan(cam.fov*Math.PI/360), [an,al,cy,sube] = soloRegalo ? [.9,.9,.24,.45] : [5.05,4.7,1.6,.36];
+    const dist = Math.max(an/(2*tan*cam.aspect), al/(2*tan))*zoom, mira = new T.Vector3(0,cy,0);
+    cam.position.set(0, cy+dist*sube, dist*.94);
+    p += ((activo ? 1 : 0) - p) * Math.min(1, dt*5.5);
+    const e = p < .002 ? 0 : p*p*(3-2*p);
+    if (sel) {
+      const y = sel.userData.y, {tapa, carta} = sel.userData;
+      const fuera = sel.userData.rad*1.3; cam.position.lerp(new T.Vector3(0, y+2.7, fuera+4), e); mira.lerp(new T.Vector3(0, y+1.15, fuera), e);
+      tapa.position.set(0, tapa.userData.y + e*.38, -e*.24); tapa.rotation.x = -e*1.05;
+      carta.visible = e > .05; carta.position.y = carta.userData.y + e*.45; carta.rotation.y = -(giro + sel.rotation.y);
     }
-    if (x === null && !quieto) giro += soloRegalo ? .01 : .0022;
-    mundo.rotation.y = giro; if (punta) punta.rotation.y = -giro;
-    luces.forEach((l,j) => l.material.emissiveIntensity = .35 + .3*Math.sin(t/500 + j*1.7));
-    for (const g of regalos) {
-      const u = g.userData, k = u.cae ? Math.min(1, (performance.now()-u.cae)/900) : 1;
-      g.position.y = u.y + (1-k)*(1-k)*2.5;
-    }
+    cam.lookAt(mira);
+    if (meta !== null) { giro += (meta-giro)*Math.min(1, dt*7); if (!activo) meta = null }
+    else if (!dedos.size && !quieto) giro += dt*(soloRegalo ? .6 : .13);
+    mundo.rotation.y = giro;
+    luces.forEach((l,n) => l.material.emissiveIntensity = .35 + .3*Math.sin(t/500 + n*1.7));
+    for (const g of regalos) { const u = g.userData, k = u.cae ? Math.min(1, (performance.now()-u.cae)/900) : 1; g.position.y = u.y + (1-k)*(1-k)*2.5;
+      const esta = g === sel ? e : 0; // la elegida sale del montón
+      g.position.x = u.x*(1+esta*.3); g.position.z = u.z*(1+esta*.3); g.position.y += esta*.85;
+      g.visible = !(sel && e > .05 && u.i === sel.userData.i+1 && u.i%6 === 5) }
     ren.render(escena, cam);
   };
   requestAnimationFrame(cuadro);
-  return { pintar(diseno, lista = [], esNuevo = () => false, alTocar) {
+  return { soltar: () => activo = false, enfocar: id => enfocar(regalos.find(g => g.userData.id === id)),
+  pintar(diseno, lista = [], esNuevo = () => false, alTocar) {
     abrir = alTocar; datos = lista;
     const f = JSON.stringify([diseno, lista.map(r => [r.id, r.estilo, esNuevo(r)])]);
     if (f === firma) return;
     firma = f;
     for (const o of [...mundo.children]) { o.traverse(m => { m.geometry?.dispose(); m.material?.dispose() }); mundo.remove(o) }
-    regalos = []; luces = []; punta = null;
+    regalos = []; luces = [];
     if (soloRegalo) return void mundo.add(regalo3d(diseno));
-    punta = arbol3d(mundo, diseno, luces);
+    arbol3d(mundo, diseno, luces);
     const mismo = previos && lista.some(r => previos.has(r.id));
     lista.forEach((r,i) => {
       const g = regalo3d(r.estilo, i), encima = i%6 === 5, n = encima ? i-1 : i;
@@ -191,10 +217,11 @@ function Vista3D(cont, soloRegalo) {
       const y = abajo ? abajo.userData.y + abajo.userData.alto*abajo.scale.y : .17+piso*.6, radio = rad + Math.sin(n*13)*.06;
       g.scale.setScalar(encima ? .66 : .9 + (i*7%4)*.06);
       g.position.set(Math.cos(a)*radio, y, Math.sin(a)*radio); g.rotation.y = Math.PI/2 - a + Math.sin(i*7)*.4;
-      Object.assign(g.userData, {i, y, cae: mismo && !previos.has(r.id) ? performance.now() : 0});
+      Object.assign(g.userData, {i, y, x: g.position.x, z: g.position.z, rad: radio, id: r.id, cae: mismo && !previos.has(r.id) ? performance.now() : 0});
       if (esNuevo(r)) luces.push(pieza(g, esfera(.04), '#e8758c', 0, g.userData.alto+.2, 0, {emissive:'#e8758c', emissiveIntensity:.5}));
       mundo.add(g); regalos.push(g);
     });
     previos = new Set(lista.map(r => r.id));
+    if (sel) sel = regalos.find(g => g.userData.id === sel.userData.id) || null;
   }};
 }
