@@ -1,5 +1,9 @@
 // Arbolito 3D (Three.js r149)
 const hay3d = (() => { try { return !!window.THREE && !!document.createElement('canvas').getContext('webgl') } catch { return false } })();
+// Distancia inicial de cámara para todos los modelos 3D.
+// 1.00 = encuadre actual; 1.08 = 8 % más alejado; 1.12 = 12 % más alejado.
+// El zoom manual sigue disponible y no se limita por este valor.
+const ZOOM_INICIAL = 1.08;
 const pieza = (padre, geo, color, x=0, y=0, z=0, extra) => {
   const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({color, shininess:45, specular:0x333333, ...extra}));
   m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; padre.add(m); return m;
@@ -133,69 +137,119 @@ function placaVertical(w,h,r,prof=.025) {
 }
 function iconoEtiqueta(mundo, tipo, z) {
   const oro = '#cdae7a', rosa = '#d99ea5', crema = '#fffaf3';
+  // Todo se dibuja alrededor del origen para que la etiqueta pueda orientarse
+  // tangencialmente al exterior del frasco sin atravesar el cristal.
   if (tipo === 'carta') {
-    pieza(mundo, placaVertical(.26,.17,.025,.018), rosa, 0,1.03,z);
-    pieza(mundo, cubo(.014,.14,.012), crema, -.065,1.03,z+.018).rotation.z = -.78;
-    pieza(mundo, cubo(.014,.14,.012), crema, .065,1.03,z+.018).rotation.z = .78;
-    pieza(mundo, cubo(.16,.012,.012), oro, 0,.94,z+.018);
+    pieza(mundo, placaVertical(.25,.17,.025,.018), rosa, 0,-.015,z);
+    pieza(mundo, cubo(.014,.14,.012), crema, -.065,-.015,z+.018).rotation.z = -.78;
+    pieza(mundo, cubo(.014,.14,.012), crema, .065,-.015,z+.018).rotation.z = .78;
+    pieza(mundo, cubo(.16,.012,.012), oro, 0,-.12,z+.018);
   } else if (tipo === 'luna') {
     const f = new THREE.Shape();
     f.moveTo(.08,.16); f.bezierCurveTo(-.18,.17,-.2,-.15,.05,-.17); f.bezierCurveTo(-.01,-.08,-.01,.08,.08,.16);
-    pieza(mundo,new THREE.ExtrudeGeometry(f,{depth:.035,bevelEnabled:true,bevelSize:.012,bevelThickness:.01,bevelSegments:2}),oro,0,1.03,z);
+    pieza(mundo,new THREE.ExtrudeGeometry(f,{depth:.035,bevelEnabled:true,bevelSize:.012,bevelThickness:.01,bevelSegments:2}),oro,0,0,z);
   } else if (tipo === 'flor') {
-    for (let i=0;i<5;i++) { const a=i*Math.PI*2/5; pieza(mundo,esfera(.052),rosa,Math.cos(a)*.085,1.03+Math.sin(a)*.085,z,{shininess:80}) }
-    pieza(mundo,esfera(.045),oro,0,1.03,z+.02);
+    for (let i=0;i<5;i++) { const a=i*Math.PI*2/5; pieza(mundo,esfera(.052),rosa,Math.cos(a)*.085,Math.sin(a)*.085,z,{shininess:100,specular:0xffffff}) }
+    pieza(mundo,esfera(.045),oro,0,0,z+.02,{shininess:130,specular:0xffffff});
   } else {
-    pieza(mundo,extruir('estrella',.14,.04),oro,0,1.03,z,{shininess:110,specular:0xffffff});
-    for (const [x,y] of [[-.2,.14],[.2,-.12]]) pieza(mundo,esfera(.022),rosa,x,1.03+y,z+.025);
+    pieza(mundo,extruir('estrella',.14,.04),oro,0,0,z,{shininess:150,specular:0xffffff,emissive:'#9a6d29',emissiveIntensity:.12});
+    for (const [x,y] of [[-.2,.14],[.2,-.12]]) pieza(mundo,esfera(.022),rosa,x,y,z+.025,{emissive:rosa,emissiveIntensity:.25});
   }
 }
 function frasco3d(mundo, diseno) {
-  const d = elegir(ARTE['01'].obj,diseno), vidrio = PAL[d.vidrio], tapaColor = PAL[d.tapa];
+  const d = elegir(ARTE['01'].obj,diseno);
+  const paletaVidrio = ARTE['01'].obj[0][2], paletaTapa = ARTE['01'].obj[1][2];
+  const vidrio = paletaVidrio[d.vidrio] || PAL[d.vidrio];
+  const tapaColor = paletaTapa[d.tapa] || PAL[d.tapa];
   const perfil = [[0,.07],[.48,.07],[.62,.11],[.72,.22],[.76,.36],[.76,1.42],[.73,1.57],[.59,1.75],[.56,1.88],[.56,1.96]];
-  const geo = new THREE.LatheGeometry(perfil.map(([r,y])=>new THREE.Vector2(r,y)),96);
-  const cristal = pieza(mundo,geo,vidrio,0,0,0,{transparent:true,opacity:.23,depthWrite:false,side:THREE.DoubleSide,shininess:140,specular:0xffffff});
+  const geo = new THREE.LatheGeometry(perfil.map(([r,y])=>new THREE.Vector2(r,y)),112);
+  const cristal = pieza(mundo,geo,vidrio,0,0,0,{transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide,shininess:175,specular:0xffffff});
   cristal.renderOrder = 5;
-  pieza(mundo,cil(.57,.57,.055,64),'#dce8e7',0,.09,0,{shininess:100,specular:0xffffff});
-  pieza(mundo,new THREE.TorusGeometry(.57,.025,10,72), '#fffaf3',0,.17,0).rotation.x=Math.PI/2;
-  pieza(mundo,new THREE.TorusGeometry(.56,.026,10,72), vidrio,0,1.88,0,{transparent:true,opacity:.55}).rotation.x=Math.PI/2;
-  // Reflejos largos sobre el cristal.
-  const reflejo = (x,z,opacidad) => {
+
+  // Fondo de cristal más grueso y anillos finos que dan acabado de vidrio moldeado.
+  pieza(mundo,cil(.57,.57,.075,72),'#d7e8e7',0,.105,0,{shininess:145,specular:0xffffff});
+  pieza(mundo,new THREE.TorusGeometry(.57,.029,10,88),'#fffaf3',0,.16,0).rotation.x=Math.PI/2;
+  pieza(mundo,new THREE.TorusGeometry(.565,.014,8,88),vidrio,0,.205,0,{transparent:true,opacity:.72}).rotation.x=Math.PI/2;
+  pieza(mundo,new THREE.TorusGeometry(.565,.025,10,88),'#f8f2e9',0,1.875,0,{shininess:120,specular:0xffffff}).rotation.x=Math.PI/2;
+  pieza(mundo,new THREE.TorusGeometry(.575,.012,8,88),vidrio,0,1.82,0,{transparent:true,opacity:.82}).rotation.x=Math.PI/2;
+
+  // Reflejos suaves, como en el cristal del arbolito: marcan el volumen sin opacarlo.
+  const reflejo = (x,z,opacidad,grosor=.014) => {
     const puntos=[new THREE.Vector3(x*.72,.3,z),new THREE.Vector3(x,.65,z+.015),new THREE.Vector3(x,1.2,z+.015),new THREE.Vector3(x*.75,1.55,z)];
-    const m=pieza(mundo,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos),32,.012,6,false),'#ffffff',0,0,0,{transparent:true,opacity:opacidad,depthWrite:false}); m.renderOrder=6;
+    const m=pieza(mundo,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos),40,grosor,7,false),'#ffffff',0,0,0,{transparent:true,opacity:opacidad,depthWrite:false,shininess:150,specular:0xffffff}); m.renderOrder=6;
   };
-  reflejo(-.52,.55,.62); reflejo(.5,.55,.3);
-  // Etiqueta colgante lateral, como en la ilustración original del frasco.
-  const etiqueta = new THREE.Group(); etiqueta.position.set(.38,.48,.56); etiqueta.rotation.z=-.12; mundo.add(etiqueta);
-  pieza(etiqueta,placaVertical(.42,.55,.1,.035),'#d7b98d',0,1.03,0,{shininess:75});
-  pieza(etiqueta,placaVertical(.37,.5,.085,.035),'#fff7ef',0,1.03,.03,{shininess:80});
-  pieza(etiqueta,cubo(.22,.012,.012),'#e9d8c1',0,1.24,.055);
-  pieza(etiqueta,cubo(.22,.012,.012),'#e9d8c1',0,.82,.055);
-  iconoEtiqueta(etiqueta,d.etiqueta,.08);
-  const cordon=new THREE.CatmullRomCurve3([new THREE.Vector3(.22,1.85,.48),new THREE.Vector3(.32,1.77,.56),new THREE.Vector3(.38,1.68,.57)]);
-  pieza(mundo,new THREE.TubeGeometry(cordon,18,.012,6,false),'#cdae7a');
-  // Tapa independiente para que pueda abrirse al seleccionar un papel.
+  reflejo(-.52,.55,.78,.016); reflejo(.5,.55,.5,.012);
+  // Pequeños destellos en hombros y base para que el frasco tenga más vida.
+  for (const [x,y,z,r] of [[-.57,1.58,.39,.018],[.56,1.57,.39,.014],[-.59,.38,.39,.012],[.58,.48,.34,.012]]) {
+    const b=pieza(mundo,esfera(r),'#fffefa',x,y,z,{transparent:true,opacity:.8,emissive:'#fff8e9',emissiveIntensity:.22}); b.renderOrder=7;
+  }
+
+  // Etiqueta fuera de la silueta del cristal, girada hacia el frente.
+  // Su borde interior también queda por delante de la pared del frasco.
+  const etiqueta = new THREE.Group();
+  etiqueta.position.set(.95,1.16,.36); etiqueta.rotation.y=.42; etiqueta.rotation.z=-.045; mundo.add(etiqueta);
+  pieza(etiqueta,placaVertical(.44,.57,.105,.04),'#c8a66e',0,0,0,{shininess:105,specular:0xffffff});
+  pieza(etiqueta,placaVertical(.39,.52,.085,.035),'#fff8ed',0,0,.035,{shininess:115,specular:0xffffff});
+  pieza(etiqueta,cubo(.23,.012,.012),'#e4cfae',0,.19,.058);
+  pieza(etiqueta,cubo(.23,.012,.012),'#e4cfae',0,-.19,.058);
+  iconoEtiqueta(etiqueta,d.etiqueta,.075);
+  // Ojillo metálico: aquí termina físicamente el cordón.
+  pieza(etiqueta,new THREE.TorusGeometry(.034,.008,8,24),'#cdae7a',0,.265,.052,{shininess:130,specular:0xffffff});
+  pieza(etiqueta,esfera(.012),'#fff7e7',0,.265,.052);
+
+  // Tapa independiente para que pueda abrirse al seleccionar una estrellita.
   const t = new THREE.Group(); t.position.y=1.94; mundo.add(t);
-  pieza(t,cil(.59,.56,.16,64),tapaColor,0,.06,0,{shininess:90,specular:0xffffff});
-  pieza(t,cil(.54,.54,.035,64),new THREE.Color(tapaColor).lerp(new THREE.Color('#fff'),.2),0,.16,0,{shininess:120});
-  pieza(t,new THREE.TorusGeometry(.57,.025,8,64), '#fff4e6',0,.13,0).rotation.x=Math.PI/2;
-  pieza(t,esfera(.045), '#fff4e6',0,.19,0,{shininess:120,specular:0xffffff});
+  pieza(t,cil(.59,.56,.16,72),tapaColor,0,.06,0,{shininess:115,specular:0xffffff});
+  pieza(t,cil(.54,.54,.035,72),new THREE.Color(tapaColor).lerp(new THREE.Color('#fff'),.24),0,.16,0,{shininess:145,specular:0xffffff});
+  pieza(t,new THREE.TorusGeometry(.57,.025,10,72),'#fff4e6',0,.13,0).rotation.x=Math.PI/2;
+  pieza(t,new THREE.TorusGeometry(.535,.012,8,72),tapaColor,0,.181,0,{shininess:130,specular:0xffffff}).rotation.x=Math.PI/2;
+  pieza(t,esfera(.04),'#fff2d8',0,.195,.015,{shininess:150,specular:0xffffff});
+  // Anilla centrada en la tapa: el cordón nace desde este punto, no desde el aire.
+  pieza(t,new THREE.TorusGeometry(.047,.009,8,28),'#cdae7a',0,.205,.045,{shininess:145,specular:0xffffff});
+
+  const cordon = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0,2.145,.045),new THREE.Vector3(.24,2.145,.12),
+    new THREE.Vector3(.5,2.115,.23),new THREE.Vector3(.66,1.99,.31),
+    new THREE.Vector3(.79,1.77,.37),new THREE.Vector3(.971,1.425,.407)
+  ]);
+  const hilo=pieza(mundo,new THREE.TubeGeometry(cordon,44,.014,8,false),'#cdae7a',0,0,0,{shininess:120,specular:0xffffff}); hilo.renderOrder=8;
   return t;
 }
 function estrella3d(estilo, i=0) {
-  const e=elegir(ARTE['01'].regalo,estilo), g=new THREE.Group(), c=PAL[e.color];
+  const e=elegir(ARTE['01'].regalo,estilo), g=new THREE.Group();
+  const paleta = ARTE['01'].regalo[0][2], c=paleta[e.color] || PAL[e.color];
+  const oscuro='#'+new THREE.Color(c).multiplyScalar(.68).getHexString();
   const estampado=e.estampado==='puntitos'?'lunares':e.estampado==='corazón'?'corazones':e.estampado;
-  const mapa=papel(c,estampado);
-  if (e.brillo==='halo') {
-    const aura=pieza(g,esfera(.225),'#fff2ce',0,0,-.035,{transparent:true,opacity:.28,depthWrite:false,emissive:c,emissiveIntensity:.45});
-    aura.scale.set(1,1,.16);
-  }
-  const base=pieza(g,extruir('estrella',.19,.045),mapa?'#ffffff':c,0,0,0,mapa?{map:mapa,shininess:95,specular:0xffffff}:{shininess:95,specular:0xffffff});
+  const mapa=papel(c,estampado), metal={shininess:150,specular:0xffffff};
+
+  // Una segunda silueta ligeramente más oscura hace que se lea como papel grueso.
+  pieza(g,extruir('estrella',.205,.065),oscuro,0,0,-.018,{shininess:115,specular:0xffffff});
+  const base=pieza(g,extruir('estrella',.19,.06),mapa?'#ffffff':c,0,0,.012,mapa?{map:mapa,...metal}:{...metal,emissive:c,emissiveIntensity:.055});
   base.rotation.z=(i%5)*.08;
-  pieza(g,extruir('rombo',.052,.018),'#fff0cc',0,0,.045,{shininess:130,specular:0xffffff});
-  if (e.brillo==='chispa') {
-    pieza(g,extruir('estrella',.055,.018),'#fffdf7',.145,.13,.045,{emissive:'#fff0c9',emissiveIntensity:.6,shininess:130});
-    pieza(g,esfera(.018),'#fffdf7',-.13,-.12,.045,{emissive:'#fff0c9',emissiveIntensity:.5});
+  pieza(g,extruir('rombo',.052,.02),'#fff0c2',0,0,.052,{shininess:175,specular:0xffffff,emissive:'#9c6b26',emissiveIntensity:.1});
+
+  if (e.brillo==='suave') {
+    // Acabado satinado con una luz principal pequeña.
+    pieza(g,esfera(.022),'#fffdf5',-.105,.12,.07,{emissive:'#fff2c8',emissiveIntensity:.35,shininess:170,specular:0xffffff});
+    const reflejo=pieza(g,cubo(.012,.095,.009),'#fff8e6',.075,.09,.065,{transparent:true,opacity:.78,emissive:'#fff0c2',emissiveIntensity:.25});
+    reflejo.rotation.z=-.55;
+  } else if (e.brillo==='halo') {
+    const aura=pieza(g,esfera(.245),'#fff0c0',0,0,-.055,{transparent:true,opacity:.3,depthWrite:false,emissive:c,emissiveIntensity:.72});
+    aura.scale.set(1,1,.16);
+    const aro=pieza(g,new THREE.TorusGeometry(.235,.012,8,48),'#ffe7a0',0,0,-.045,{transparent:true,opacity:.9,emissive:'#ffd76b',emissiveIntensity:.7,shininess:180,specular:0xffffff});
+    aro.scale.set(1,.88,1);
+  } else if (e.brillo==='chispa') {
+    for (const [x,y,s] of [[.145,.13,.052],[-.15,-.12,.035],[.13,-.16,.027]]) {
+      pieza(g,extruir('estrella',s,.014),'#fffdf5',x,y,.075,{...metal,emissive:'#fff0b8',emissiveIntensity:.75});
+    }
+    for (const [x,y] of [[-.13,.17],[.18,.02],[-.04,-.19]]) pieza(g,esfera(.014),'#fffdf5',x,y,.075,{emissive:'#fff1c2',emissiveIntensity:.8});
+  } else if (e.brillo==='destellos') {
+    // Brillos distribuidos alrededor de la estrella: esta opción se distingue
+    // del halo y de las chispas concentradas en una sola esquina.
+    for (const [x,y,s] of [[0,.255,.038],[.235,.075,.03],[.145,-.205,.034],[-.2,-.14,.03],[-.22,.09,.027]]) {
+      pieza(g,extruir('estrella',s,.012),'#fffdf4',x,y,.065,{...metal,emissive:'#ffe8a1',emissiveIntensity:.85});
+    }
+    for (const [x,y] of [[-.04,.205],[.19,.16],[-.18,-.02],[.04,-.22]]) pieza(g,esfera(.012),'#fffefa',x,y,.072,{emissive:'#fff1bc',emissiveIntensity:.9});
   }
   return g;
 }
@@ -255,7 +309,7 @@ function Vista3D(cont, modelo='arbol') {
     else if(modelo==='frasco')encuadre=[2.15,2.55,1.02,.27];
     else encuadre=[5.05,4.7,1.6,.36];
     const [an,al,cy,sube]=encuadre,tan=Math.tan(cam.fov*Math.PI/360);
-    const dist=Math.max(an/(2*tan*cam.aspect),al/(2*tan))*zoom,mira=new T.Vector3(0,cy,0);
+    const dist=Math.max(an/(2*tan*cam.aspect),al/(2*tan))*zoom*ZOOM_INICIAL,mira=new T.Vector3(0,cy,0);
     cam.position.set(0,cy+dist*sube,dist*.94);
     p+=((activo?1:0)-p)*Math.min(1,dt*5.5);const e=p<.002?0:p*p*(3-2*p);
     if(sel){
